@@ -1,0 +1,140 @@
+
+{% load static %}
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>{% block title %}Instalación · MiProyecto ERP{% endblock %}</title>
+
+    <link
+        href="{% static 'vendor/bootstrap/bootstrap.min.css' %}"
+        rel="stylesheet"
+    >
+
+    <link
+        href="{% static 'css/app.css' %}"
+        rel="stylesheet"
+    >
+
+    <style>
+        body {
+            min-height: 100vh;
+            background: #f4f6fa;
+        }
+
+        .installation-wrapper {
+            width: 100%;
+            max-width: 1050px;
+            margin: 0 auto;
+            padding: 45px 20px;
+        }
+
+        .installation-brand {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+
+        .installation-brand h1 {
+            font-size: 30px;
+            font-weight: 700;
+            color: #172033;
+        }
+
+        .installation-card {
+            background: #fff;
+            border: 1px solid #e8edf3;
+            border-radius: 14px;
+            padding: 32px;
+            box-shadow: 0 8px 30px rgba(23, 32, 51, 0.06);
+            margin-bottom: 22px;
+        }
+
+        .installation-card h2 {
+            font-size: 21px;
+            font-weight: 650;
+            margin-bottom: 8px;
+        }
+
+        .installation-description {
+            color: #64748b;
+            margin-bottom: 24px;
+        }
+
+        .installation-field {
+            margin-bottom: 18px;
+        }
+
+        .installation-field label {
+            font-weight: 600;
+            margin-bottom: 7px;
+        }
+
+        .installation-field .helptext {
+            display: block;
+            color: #64748b;
+            font-size: 12px;
+            margin-top: 5px;
+        }
+
+        .installation-footer {
+            color: #94a3b8;
+            text-align: center;
+            font-size: 13px;
+            margin-top: 25px;
+        }
+
+        .installation-step {
+            display: inline-block;
+            background: #eaf1ff;
+            color: #2563eb;
+            padding: 6px 12px;
+            border-radius: 30px;
+            font-size: 12px;
+            font-weight: 700;
+            margin-bottom: 14px;
+        }
+
+        @media (max-width: 600px) {
+            .installation-wrapper {
+                padding: 25px 12px;
+            }
+
+            .installation-card {
+                padding: 22px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="installation-wrapper">
+
+    <div class="installation-brand">
+        <h1>MiProyecto <span class="text-primary">ERP</span></h1>
+        <p class="text-muted">
+            Asistente de instalación
+        </p>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-info">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    {% block content %}{% endblock %}
+
+    <div class="installation-footer">
+        MiProyecto ERP · Configuración inicial
+    </div>
+
+</div>
+
+</body>
+</html>
+

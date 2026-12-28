@@ -1,0 +1,280 @@
+
+{% extends "base.html" %}
+
+{% block title %}Productos | MiProyecto ERP{% endblock %}
+
+{% block content %}
+
+<div class="page-heading">
+    <div>
+        <div class="page-eyebrow">GESTIÓN COMERCIAL</div>
+        <h1 class="page-title">Productos</h1>
+        <p class="page-subtitle">
+            Gestiona el catálogo, las referencias, los precios y las existencias de tu empresa.
+        </p>
+    </div>
+
+    <a href="{% url 'product_create' %}" class="btn btn-primary btn-lg">
+        Nuevo producto
+    </a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-4">
+        <div class="summary-card">
+            <div class="summary-icon summary-icon-blue">PR</div>
+            <div>
+                <span class="summary-label">Productos encontrados</span>
+                <strong class="summary-value">{{ total_products }}</strong>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card erp-card mb-4">
+
+    <div class="card-header erp-card-header">
+        <div>
+            <h2 class="section-title">Buscar y filtrar</h2>
+            <p class="section-description mb-0">
+                Localiza productos por referencia, nombre, código de barras o categoría.
+            </p>
+        </div>
+    </div>
+
+    <div class="card-body">
+
+        <form method="get" class="row g-3 align-items-end">
+
+            <div class="col-lg-4">
+                <label for="id_q" class="form-label">Buscar producto</label>
+                <input
+                    type="search"
+                    name="q"
+                    id="id_q"
+                    class="form-control"
+                    value="{{ search }}"
+                    placeholder="SKU, nombre, código de barras..."
+                >
+            </div>
+
+            <div class="col-lg-2">
+                <label for="id_category" class="form-label">Categoría</label>
+                <select name="category" id="id_category" class="form-select">
+                    <option value="">Todas</option>
+                    {% for item in categories %}
+                        <option value="{{ item }}" {% if selected_category == item %}selected{% endif %}>
+                            {{ item }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-lg-2">
+                <label for="id_status" class="form-label">Estado</label>
+                <select name="status" id="id_status" class="form-select">
+                    <option value="active" {% if selected_status == "active" %}selected{% endif %}>Activos</option>
+                    <option value="inactive" {% if selected_status == "inactive" %}selected{% endif %}>Inactivos</option>
+                    <option value="all" {% if selected_status == "all" %}selected{% endif %}>Todos</option>
+                </select>
+            </div>
+
+            <div class="col-lg-2">
+                <label for="id_stock" class="form-label">Existencias</label>
+                <select name="stock" id="id_stock" class="form-select">
+                    <option value="all" {% if selected_stock == "all" %}selected{% endif %}>Todas</option>
+                    <option value="managed" {% if selected_stock == "managed" %}selected{% endif %}>Con control</option>
+                    <option value="unmanaged" {% if selected_stock == "unmanaged" %}selected{% endif %}>Sin control</option>
+                    <option value="low" {% if selected_stock == "low" %}selected{% endif %}>Stock bajo</option>
+                    <option value="out" {% if selected_stock == "out" %}selected{% endif %}>Sin existencias</option>
+                </select>
+            </div>
+
+            <div class="col-lg-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-grow-1">
+                    Filtrar
+                </button>
+                <a href="{% url 'product_list' %}" class="btn btn-outline-secondary">
+                    Limpiar
+                </a>
+            </div>
+
+        </form>
+
+    </div>
+</div>
+
+<div class="card erp-card">
+
+    <div class="card-header erp-card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <h2 class="section-title">Listado de productos</h2>
+            <p class="section-description mb-0">
+                Catálogo de productos de la empresa activa.
+            </p>
+        </div>
+
+        <span class="badge rounded-pill text-bg-primary px-3 py-2">
+            {{ total_products }} registros
+        </span>
+    </div>
+
+    <div class="table-responsive">
+
+        <table class="table table-hover align-middle erp-table mb-0">
+
+            <thead>
+                <tr>
+                    <th>Referencia</th>
+                    <th>Producto</th>
+                    <th>Categoría</th>
+                    <th>Precio compra</th>
+                    <th>Precio venta</th>
+                    <th>Existencias</th>
+                    <th>Estado</th>
+                    <th class="text-end">Acciones</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for product in products %}
+
+                    <tr>
+
+                        <td>
+                            <span class="contact-code">{{ product.sku }}</span>
+                            {% if product.barcode %}
+                                <div class="small text-muted mt-1">{{ product.barcode }}</div>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            <a href="{% url 'product_detail' product.pk %}" class="contact-name">
+                                {{ product.name }}
+                            </a>
+
+                            {% if product.manufacturer %}
+                                <div class="small text-muted mt-1">
+                                    {{ product.manufacturer }}
+                                </div>
+                            {% endif %}
+                        </td>
+
+                        <td>{{ product.category|default:"—" }}</td>
+
+                        <td class="text-nowrap">
+                            {{ product.purchase_price|floatformat:4 }} €
+                        </td>
+
+                        <td class="text-nowrap">
+                            {{ product.sale_price|floatformat:4 }} €
+                        </td>
+
+                        <td>
+                            {% if product.manage_stock %}
+                                <strong>{{ product.stock|floatformat:3 }}</strong>
+                                <span class="small text-muted">{{ product.unit }}</span>
+
+                                {% if product.stock <= 0 %}
+                                    <div><span class="status-pill status-inactive">Sin existencias</span></div>
+                                {% elif product.stock <= product.minimum_stock %}
+                                    <div><span class="badge text-bg-warning">Stock bajo</span></div>
+                                {% endif %}
+                            {% else %}
+                                <span class="text-muted">No controlado</span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if product.active %}
+                                <span class="status-pill status-active">Activo</span>
+                            {% else %}
+                                <span class="status-pill status-inactive">Inactivo</span>
+                            {% endif %}
+                        </td>
+
+                        <td class="text-end">
+                            <div class="table-actions">
+                                <a href="{% url 'product_detail' product.pk %}"
+                                   class="btn btn-sm btn-outline-secondary">
+                                    Ver
+                                </a>
+
+                                <a href="{% url 'product_edit' product.pk %}"
+                                   class="btn btn-sm btn-outline-primary">
+                                    Editar
+                                </a>
+                            </div>
+                        </td>
+
+                    </tr>
+
+                {% empty %}
+
+                    <tr>
+                        <td colspan="8">
+                            <div class="empty-state">
+                                <div class="empty-state-icon">PR</div>
+                                <h3>No hay productos</h3>
+                                <p>
+                                    No se han encontrado productos con los filtros seleccionados.
+                                </p>
+                                <a href="{% url 'product_create' %}" class="btn btn-primary">
+                                    Crear primer producto
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    {% if page_obj.has_other_pages %}
+
+        <div class="card-footer erp-card-footer">
+
+            <nav aria-label="Paginación de productos">
+
+                <ul class="pagination justify-content-end mb-0">
+
+                    {% if page_obj.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link"
+                               href="?q={{ search|urlencode }}&category={{ selected_category|urlencode }}&status={{ selected_status|urlencode }}&stock={{ selected_stock|urlencode }}&page={{ page_obj.previous_page_number }}">
+                                Anterior
+                            </a>
+                        </li>
+                    {% endif %}
+
+                    <li class="page-item disabled">
+                        <span class="page-link">
+                            Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}
+                        </span>
+                    </li>
+
+                    {% if page_obj.has_next %}
+                        <li class="page-item">
+                            <a class="page-link"
+                               href="?q={{ search|urlencode }}&category={{ selected_category|urlencode }}&status={{ selected_status|urlencode }}&stock={{ selected_stock|urlencode }}&page={{ page_obj.next_page_number }}">
+                                Siguiente
+                            </a>
+                        </li>
+                    {% endif %}
+
+                </ul>
+
+            </nav>
+
+        </div>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,196 @@
+
+{% extends "base.html" %}
+
+{% block title %}Convertir {{ document.number }} | Compras{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <div class="text-muted small">Compras / Conversión de documentos</div>
+            <h1 class="h3 mb-1">Convertir documento</h1>
+            <p class="text-muted mb-0">
+                {{ document.number }} — {{ document.get_document_type_display }}
+            </p>
+        </div>
+
+        <a href="{% url 'purchases:detail' document.pk %}"
+           class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>
+            Volver al documento
+        </a>
+    </div>
+
+    <div class="alert alert-info">
+        <i class="bi bi-info-circle me-2"></i>
+        Vas a crear un documento de tipo
+        <strong>{{ target_type_label }}</strong>
+        a partir de <strong>{{ document.number }}</strong>.
+        Puedes convertir todas las cantidades pendientes o solamente una parte.
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white py-3">
+            <h2 class="h5 mb-0">Documento de origen</h2>
+        </div>
+
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-12 col-md-4">
+                    <div class="text-muted small">Número</div>
+                    <strong>{{ document.number }}</strong>
+                </div>
+
+                <div class="col-12 col-md-4">
+                    <div class="text-muted small">Proveedor</div>
+                    <strong>{{ document.supplier }}</strong>
+                </div>
+
+                <div class="col-12 col-md-4">
+                    <div class="text-muted small">Fecha</div>
+                    <strong>{{ document.document_date|date:"d/m/Y" }}</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <form method="post">
+        {% csrf_token %}
+
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h2 class="h5 mb-0">Datos del nuevo documento</h2>
+            </div>
+
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-12 col-md-4">
+                        <label for="{{ conversion_form.document_date.id_for_label }}"
+                               class="form-label">
+                            {{ conversion_form.document_date.label }}
+                        </label>
+
+                        {{ conversion_form.document_date }}
+
+                        {% for error in conversion_form.document_date.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h2 class="h5 mb-0">Cantidades que se convertirán</h2>
+                <p class="text-muted small mb-0 mt-1">
+                    Indica cuánto quieres incluir de cada línea.
+                    No puedes superar la cantidad pendiente.
+                </p>
+            </div>
+
+            <div class="card-body p-0">
+                {{ line_formset.management_form }}
+
+                {% if line_formset.non_form_errors %}
+                    <div class="alert alert-danger m-3">
+                        {{ line_formset.non_form_errors }}
+                    </div>
+                {% endif %}
+
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-3">Producto / descripción</th>
+                                <th class="text-end">Cantidad original</th>
+                                <th class="text-end">Ya convertida</th>
+                                <th class="text-end">Pendiente</th>
+                                <th class="text-end pe-3" style="min-width: 190px;">
+                                    Cantidad a convertir
+                                </th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for row in conversion_rows %}
+                                <tr>
+                                    <td class="ps-3">
+                                        {{ row.form.source_line }}
+
+                                        <div class="fw-semibold">
+                                            {{ row.line.description }}
+                                        </div>
+
+                                        {% if row.line.product_sku %}
+                                            <small class="text-muted">
+                                                Referencia: {{ row.line.product_sku }}
+                                            </small>
+                                        {% endif %}
+
+                                        {% if row.form.source_line.errors %}
+                                            <div class="text-danger small">
+                                                {{ row.form.source_line.errors }}
+                                            </div>
+                                        {% endif %}
+                                    </td>
+
+                                    <td class="text-end">
+                                        {{ row.original_quantity|floatformat:3 }}
+                                    </td>
+
+                                    <td class="text-end">
+                                        {{ row.converted_quantity|floatformat:3 }}
+                                    </td>
+
+                                    <td class="text-end">
+                                        <span class="badge text-bg-success">
+                                            {{ row.pending_quantity|floatformat:3 }}
+                                        </span>
+                                    </td>
+
+                                    <td class="text-end pe-3">
+                                        {{ row.form.quantity }}
+
+                                        <small class="d-block text-muted">
+                                            Máximo: {{ row.pending_quantity|floatformat:3 }}
+                                        </small>
+
+                                        {% for error in row.form.quantity.errors %}
+                                            <div class="text-danger small">
+                                                {{ error }}
+                                            </div>
+                                        {% endfor %}
+                                    </td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="5" class="text-center text-muted py-4">
+                                        No hay cantidades pendientes para convertir.
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex flex-wrap justify-content-between gap-2 mb-4">
+            <a href="{% url 'purchases:detail' document.pk %}"
+               class="btn btn-outline-secondary">
+                Cancelar
+            </a>
+
+            <button type="submit"
+                    class="btn btn-primary"
+                    {% if not conversion_rows %}disabled{% endif %}>
+                <i class="bi bi-arrow-left-right me-1"></i>
+                Crear {{ target_type_label|lower }}
+            </button>
+        </div>
+    </form>
+
+</div>
+{% endblock %}

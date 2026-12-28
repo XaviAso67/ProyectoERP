@@ -1,0 +1,9 @@
+﻿{
+    "motor":  "mariadb",
+    "servicio_base_datos":  "MiProyectoERP-MariaDB",
+    "servicio_aplicacion":  "MiProyectoERP",
+    "puerto_base_datos":  3308,
+    "puerto_aplicacion":  8000,
+    "direccion_servidor":  "127.0.0.1",
+    "modo":  "monopuesto"
+}

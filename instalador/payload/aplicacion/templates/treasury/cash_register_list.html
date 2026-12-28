@@ -1,0 +1,255 @@
+
+{% extends "base.html" %}
+
+{% block title %}Cajas | MiProyecto ERP{% endblock %}
+
+{% block content %}
+
+<div class="page-heading d-flex flex-wrap justify-content-between align-items-start gap-3">
+    <div>
+        <div class="page-eyebrow">TESORERÍA</div>
+        <h1 class="page-title">Cajas</h1>
+        <p class="page-subtitle">
+            Gestiona las cajas de efectivo de la empresa y su vinculación contable.
+        </p>
+    </div>
+
+    {% if can_create %}
+        <a href="{% url 'treasury:cash_register_create' %}" class="btn btn-primary btn-lg">
+            <i class="bi bi-plus-lg me-1"></i>
+            Nueva caja
+        </a>
+    {% endif %}
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-12 col-md-6 col-xl-4">
+        <div class="card border-0 shadow-sm summary-card">
+            <div class="card-body">
+                <div class="text-muted small mb-1">Cajas encontradas</div>
+                <div class="fs-3 fw-bold">{{ total_objects }}</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm erp-card mb-4">
+    <div class="card-header erp-card-header">
+        <h2 class="h6 mb-0">Buscar y filtrar cajas</h2>
+    </div>
+
+    <div class="card-body">
+        <form method="get">
+            <div class="row g-3 align-items-end">
+                <div class="col-12 col-md-6">
+                    <label for="id_q" class="form-label">Buscar</label>
+                    <input
+                        type="text"
+                        name="q"
+                        id="id_q"
+                        class="form-control"
+                        value="{{ search }}"
+                        placeholder="Nombre o ubicación"
+                    >
+                </div>
+
+                <div class="col-12 col-md-3">
+                    <label for="id_status" class="form-label">Estado</label>
+                    <select name="status" id="id_status" class="form-select">
+                        <option value="active" {% if selected_status == "active" %}selected{% endif %}>
+                            Activas
+                        </option>
+                        <option value="inactive" {% if selected_status == "inactive" %}selected{% endif %}>
+                            Inactivas
+                        </option>
+                        <option value="all" {% if selected_status == "all" %}selected{% endif %}>
+                            Todas
+                        </option>
+                    </select>
+                </div>
+
+                <div class="col-12 col-md-3 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-search me-1"></i>
+                        Filtrar
+                    </button>
+
+                    <a href="{% url 'treasury:cash_register_list' %}" class="btn btn-outline-secondary">
+                        Limpiar
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm erp-card">
+    <div class="card-header erp-card-header d-flex justify-content-between align-items-center">
+        <h2 class="h6 mb-0">Listado de cajas</h2>
+        <span class="text-muted small">
+            {{ total_objects }} resultado{{ total_objects|pluralize }}
+        </span>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle erp-table mb-0">
+            <thead>
+                <tr>
+                    <th>Caja</th>
+                    <th>Ubicación</th>
+                    <th>Moneda</th>
+                    <th>Cuenta contable</th>
+                    <th>Diario</th>
+                    <th>Predeterminada</th>
+                    <th>Estado</th>
+                    <th class="text-end">Acciones</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for register in registers %}
+                    <tr>
+                        <td>
+                            <a
+                                href="{% url 'treasury:cash_register_detail' register.id %}"
+                                class="fw-semibold text-decoration-none"
+                            >
+                                {{ register.name }}
+                            </a>
+                        </td>
+
+                        <td>{{ register.location|default:"—" }}</td>
+
+                        <td>{{ register.currency }}</td>
+
+                        <td>
+                            {{ register.accounting_account.code }}
+                            <div class="small text-muted">
+                                {{ register.accounting_account.name }}
+                            </div>
+                        </td>
+
+                        <td>
+                            {{ register.journal.code }}
+                            <div class="small text-muted">
+                                {{ register.journal.name }}
+                            </div>
+                        </td>
+
+                        <td>
+                            {% if register.is_default_for_receipts %}
+                                <span class="badge text-bg-primary mb-1">Cobros</span>
+                            {% endif %}
+
+                            {% if register.is_default_for_payments %}
+                                <span class="badge text-bg-info mb-1">Pagos</span>
+                            {% endif %}
+
+                            {% if not register.is_default_for_receipts and not register.is_default_for_payments %}
+                                <span class="text-muted">—</span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if register.active %}
+                                <span class="status-pill status-active">Activa</span>
+                            {% else %}
+                                <span class="status-pill status-inactive">Inactiva</span>
+                            {% endif %}
+                        </td>
+
+                        <td class="text-end text-nowrap">
+                            <a
+                                href="{% url 'treasury:cash_register_detail' register.id %}"
+                                class="btn btn-sm btn-outline-primary"
+                                title="Consultar"
+                            >
+                                <i class="bi bi-eye"></i>
+                            </a>
+
+                            {% if can_edit %}
+                                <a
+                                    href="{% url 'treasury:cash_register_edit' register.id %}"
+                                    class="btn btn-sm btn-outline-secondary"
+                                    title="Editar"
+                                >
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center py-5">
+                            <div class="mb-2">
+                                <i class="bi bi-cash-stack fs-1 text-muted"></i>
+                            </div>
+
+                            <h3 class="h6">No se han encontrado cajas</h3>
+
+                            <p class="text-muted mb-3">
+                                No hay cajas que coincidan con los filtros seleccionados.
+                            </p>
+
+                            {% if can_create %}
+                                <a href="{% url 'treasury:cash_register_create' %}" class="btn btn-primary">
+                                    Crear primera caja
+                                </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if page_obj.has_other_pages %}
+        <div class="card-footer erp-card-footer">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <div class="small text-muted">
+                    Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}
+                </div>
+
+                <nav aria-label="Paginación de cajas">
+                    <ul class="pagination justify-content-end mb-0">
+                        {% if page_obj.has_previous %}
+                            <li class="page-item">
+                                <a
+                                    class="page-link"
+                                    href="?q={{ search|urlencode }}&status={{ selected_status|urlencode }}&page={{ page_obj.previous_page_number }}"
+                                >
+                                    Anterior
+                                </a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled">
+                                <span class="page-link">Anterior</span>
+                            </li>
+                        {% endif %}
+
+                        <li class="page-item active">
+                            <span class="page-link">{{ page_obj.number }}</span>
+                        </li>
+
+                        {% if page_obj.has_next %}
+                            <li class="page-item">
+                                <a
+                                    class="page-link"
+                                    href="?q={{ search|urlencode }}&status={{ selected_status|urlencode }}&page={{ page_obj.next_page_number }}"
+                                >
+                                    Siguiente
+                                </a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled">
+                                <span class="page-link">Siguiente</span>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    {% endif %}
+</div>
+
+{% endblock %}

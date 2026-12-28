@@ -1,0 +1,6 @@
+{
+    "servidor":  "2001:db8::10",
+    "puerto":  8000,
+    "url":  "http://[2001:db8::10]:8000/",
+    "protocolo":  "http"
+}

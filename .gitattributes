@@ -1,0 +1,2 @@
+mysql/mysql-8.4.13.1-winx64/bin/mysqld.pdb filter=lfs diff=lfs merge=lfs -text
+instalador/recursos/mysql-8.4.13.1-winx64.zip filter=lfs diff=lfs merge=lfs -text

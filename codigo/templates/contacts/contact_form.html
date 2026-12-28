@@ -1,0 +1,233 @@
+
+{% extends "base.html" %}
+
+{% block title %}{{ title }} | MiProyecto ERP{% endblock %}
+
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div>
+        <h1 class="page-title mb-1">{{ title }}</h1>
+        <p class="text-muted mb-0">
+            Información comercial y administrativa del contacto
+        </p>
+    </div>
+
+    <a href="{% if contact %}{% url 'contact_detail' contact.pk %}{% else %}{% url 'contact_list' %}{% endif %}"
+       class="btn btn-outline-secondary">
+        Volver
+    </a>
+</div>
+
+<form method="post">
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+        <div class="alert alert-danger">
+            {{ form.non_field_errors }}
+        </div>
+    {% endif %}
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white py-3">
+            <strong>Identificación y clasificación</strong>
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                {% for field in form %}
+                    {% if field.name == "code" or field.name == "entity_type" or field.name == "contact_type" or field.name == "name" or field.name == "legal_name" or field.name == "trade_name" or field.name == "business_activity" or field.name == "tax_id" %}
+                        <div class="col-md-6">
+                            <label for="{{ field.id_for_label }}" class="form-label">
+                                {{ field.label }}
+                            </label>
+                            {{ field }}
+                            {% for error in field.errors %}
+                                <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white py-3">
+            <strong>Datos de contacto generales</strong>
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                {% for field in form %}
+                    {% if field.name == "contact_person" or field.name == "email" or field.name == "phone" or field.name == "mobile" or field.name == "fax" or field.name == "website" %}
+                        <div class="col-md-6">
+                            <label for="{{ field.id_for_label }}" class="form-label">
+                                {{ field.label }}
+                            </label>
+                            {{ field }}
+                            {% for error in field.errors %}
+                                <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                {% endfor %}
+            </div>
+            <div class="form-text mt-2">
+                Los interlocutores adicionales de una persona jurídica se gestionan desde su ficha.
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white py-3">
+            <strong>Dirección principal</strong>
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                {% for field in form %}
+                    {% if field.name == "address" or field.name == "postal_code" or field.name == "city" or field.name == "province" or field.name == "country" %}
+                        <div class="{% if field.name == 'address' %}col-md-12{% else %}col-md-3{% endif %}">
+                            <label for="{{ field.id_for_label }}" class="form-label">
+                                {{ field.label }}
+                            </label>
+                            {{ field }}
+                            {% for error in field.errors %}
+                                <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white py-3">
+            <strong>Dirección de facturación</strong>
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                {% for field in form %}
+                    {% if field.name == "billing_address" or field.name == "billing_postal_code" or field.name == "billing_city" or field.name == "billing_province" or field.name == "billing_country" %}
+                        <div class="{% if field.name == 'billing_address' %}col-md-12{% else %}col-md-3{% endif %}">
+                            <label for="{{ field.id_for_label }}" class="form-label">
+                                {{ field.label }}
+                            </label>
+                            {{ field }}
+                            {% for error in field.errors %}
+                                <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white py-3">
+            <strong>Dirección de envío</strong>
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                {% for field in form %}
+                    {% if field.name == "shipping_address" or field.name == "shipping_postal_code" or field.name == "shipping_city" or field.name == "shipping_province" or field.name == "shipping_country" %}
+                        <div class="{% if field.name == 'shipping_address' %}col-md-12{% else %}col-md-3{% endif %}">
+                            <label for="{{ field.id_for_label }}" class="form-label">
+                                {{ field.label }}
+                            </label>
+                            {{ field }}
+                            {% for error in field.errors %}
+                                <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white py-3">
+            <strong>Condiciones comerciales</strong>
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                {% for field in form %}
+                    {% if field.name == "payment_method" or field.name == "payment_term" or field.name == "payment_term_days" or field.name == "credit_limit" or field.name == "discount_percent" %}
+                        <div class="col-md-4">
+                            <label for="{{ field.id_for_label }}" class="form-label">
+                                {{ field.label }}
+                            </label>
+                            {{ field }}
+                            {% for error in field.errors %}
+                                <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white py-3">
+            <strong>Datos bancarios</strong>
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                {% for field in form %}
+                    {% if field.name == "bank_name" or field.name == "iban" or field.name == "swift" %}
+                        <div class="col-md-4">
+                            <label for="{{ field.id_for_label }}" class="form-label">
+                                {{ field.label }}
+                            </label>
+                            {{ field }}
+                            {% for error in field.errors %}
+                                <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white py-3">
+            <strong>Observaciones y estado</strong>
+        </div>
+        <div class="card-body">
+            <div class="mb-3">
+                <label for="{{ form.notes.id_for_label }}" class="form-label">
+                    {{ form.notes.label }}
+                </label>
+                {{ form.notes }}
+                {% for error in form.notes.errors %}
+                    <div class="text-danger small">{{ error }}</div>
+                {% endfor %}
+            </div>
+
+            <div class="form-check">
+                {{ form.active }}
+                <label for="{{ form.active.id_for_label }}" class="form-check-label">
+                    {{ form.active.label }}
+                </label>
+                {% for error in form.active.errors %}
+                    <div class="text-danger small">{{ error }}</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-end gap-2 mb-4">
+        <a href="{% if contact %}{% url 'contact_detail' contact.pk %}{% else %}{% url 'contact_list' %}{% endif %}"
+           class="btn btn-outline-secondary">
+            Cancelar
+        </a>
+        <button type="submit" class="btn btn-primary">
+            {{ submit_label }}
+        </button>
+    </div>
+</form>
+
+{% endblock %}

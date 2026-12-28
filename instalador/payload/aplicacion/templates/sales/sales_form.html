@@ -1,0 +1,378 @@
+
+{% extends "base.html" %}
+
+{% block title %}Nuevo documento de venta | MiProyecto ERP{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-1">Nuevo documento de venta</h1>
+            <p class="text-muted mb-0">
+                {{ document_type_label }} · {{ company.name }}
+            </p>
+        </div>
+
+        <a href="{% url 'sales:index' %}"
+           class="btn btn-outline-secondary">
+            Volver
+        </a>
+    </div>
+
+    <form method="post">
+        {% csrf_token %}
+
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white">
+                <h2 class="h6 mb-0">Datos del documento</h2>
+            </div>
+
+            <div class="card-body">
+                {{ document_form.non_field_errors }}
+
+                <div class="row">
+                    {% for field in document_form %}
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ field.id_for_label }}"
+                                   class="form-label">
+                                {{ field.label }}
+                            </label>
+
+                            {{ field }}
+
+                            {% if field.name == "contact_person" %}
+                                <div class="form-text">
+                                    Selecciona el interlocutor del cliente.
+                                    Este campo es opcional.
+                                </div>
+                            {% elif field.help_text %}
+                                <div class="form-text">
+                                    {{ field.help_text }}
+                                </div>
+                            {% endif %}
+
+                            {% for error in field.errors %}
+                                <div class="text-danger small">
+                                    {{ error }}
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h2 class="h6 mb-0">Líneas del documento</h2>
+
+                <button type="button"
+                        class="btn btn-outline-primary btn-sm"
+                        id="add-line">
+                    <i class="bi bi-plus-lg me-1"></i>
+                    Añadir línea
+                </button>
+            </div>
+
+            <div class="card-body">
+
+                <div class="alert alert-info py-2">
+                    <i class="bi bi-info-circle me-1"></i>
+                    Selecciona un producto del catálogo para completar
+                    automáticamente sus datos. Puedes modificarlos
+                    para este documento.
+                </div>
+
+                {{ line_formset.management_form }}
+                {{ line_formset.non_form_errors }}
+
+                <div id="line-container">
+
+                    {% for line_form in line_formset %}
+                        <div class="border rounded p-3 mb-3 sales-line">
+                            {{ line_form.non_field_errors }}
+
+                            <div class="row">
+                                {% for field in line_form %}
+                                    {% if field.name != "DELETE" %}
+                                        <div class="col-md-4 col-lg-3 mb-3">
+                                            <label for="{{ field.id_for_label }}"
+                                                   class="form-label">
+                                                {{ field.label }}
+                                            </label>
+
+                                            {{ field }}
+
+                                            {% for error in field.errors %}
+                                                <div class="text-danger small">
+                                                    {{ error }}
+                                                </div>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                {% endfor %}
+
+                                <div class="col-12">
+                                    <div class="form-check">
+                                        {{ line_form.DELETE }}
+                                        <label class="form-check-label"
+                                               for="{{ line_form.DELETE.id_for_label }}">
+                                            Eliminar esta línea
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+
+                </div>
+
+                <template id="empty-line-form">
+                    <div class="border rounded p-3 mb-3 sales-line">
+                        <div class="row">
+                            {% for field in line_formset.empty_form %}
+                                {% if field.name != "DELETE" %}
+                                    <div class="col-md-4 col-lg-3 mb-3">
+                                        <label for="{{ field.id_for_label }}"
+                                               class="form-label">
+                                            {{ field.label }}
+                                        </label>
+
+                                        {{ field }}
+                                    </div>
+                                {% endif %}
+                            {% endfor %}
+
+                            <div class="col-12">
+                                <div class="form-check">
+                                    {{ line_formset.empty_form.DELETE }}
+                                    <label class="form-check-label"
+                                           for="{{ line_formset.empty_form.DELETE.id_for_label }}">
+                                        Eliminar esta línea
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </template>
+
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-end gap-2 mb-4">
+            <a href="{% url 'sales:index' %}"
+               class="btn btn-outline-secondary">
+                Cancelar
+            </a>
+
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-save me-1"></i>
+                Guardar documento
+            </button>
+        </div>
+
+    </form>
+
+</div>
+
+{{ product_catalog_json|json_script:"sales-products-data" }}
+{{ contact_people|json_script:"sales-contact-people-data" }}
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    /*
+     * ========================================================
+     * CATÁLOGO DE PRODUCTOS Y LÍNEAS DINÁMICAS
+     * ========================================================
+     */
+
+    const addButton = document.getElementById("add-line");
+    const container = document.getElementById("line-container");
+    const template = document.getElementById("empty-line-form");
+    const totalForms = document.getElementById("id_lines-TOTAL_FORMS");
+    const productsElement = document.getElementById("sales-products-data");
+
+    if (
+        addButton &&
+        container &&
+        template &&
+        totalForms &&
+        productsElement
+    ) {
+
+        let products = [];
+
+        try {
+            products = JSON.parse(productsElement.textContent);
+        } catch (error) {
+            console.error(
+                "No se ha podido cargar el catálogo de productos.",
+                error
+            );
+        }
+
+        const productsById = new Map(
+            products.map(product => [
+                String(product.id),
+                product
+            ])
+        );
+
+        function setFieldValue(line, fieldName, value) {
+            const field = line.querySelector(
+                `[name$="-${fieldName}"]`
+            );
+
+            if (field) {
+                field.value = value ?? "";
+            }
+        }
+
+        function fillProductData(select) {
+            const line = select.closest(".sales-line");
+
+            if (!line) {
+                return;
+            }
+
+            const product = productsById.get(select.value);
+
+            if (!product) {
+                return;
+            }
+
+            setFieldValue(line, "product_sku", product.sku);
+            setFieldValue(line, "description", product.name);
+            setFieldValue(line, "unit", product.unit);
+            setFieldValue(line, "unit_price", product.sale_price);
+            setFieldValue(
+                line,
+                "discount_percent",
+                product.discount_percent
+            );
+            setFieldValue(
+                line,
+                "vat_rate",
+                product.sale_vat_rate
+            );
+        }
+
+        // Delegación de eventos: también funciona con líneas nuevas.
+        container.addEventListener("change", function (event) {
+
+            if (
+                event.target.matches(
+                    'select[name$="-product"]'
+                )
+            ) {
+                fillProductData(event.target);
+            }
+
+        });
+
+        // Añadir líneas dinámicamente.
+        addButton.addEventListener("click", function () {
+
+            const index = Number(totalForms.value);
+
+            const html = template.innerHTML.replaceAll(
+                "__prefix__",
+                index
+            );
+
+            container.insertAdjacentHTML("beforeend", html);
+
+            totalForms.value = index + 1;
+
+        });
+
+    }
+
+
+    /*
+     * ========================================================
+     * INTERLOCUTORES DEL CLIENTE
+     * ========================================================
+     */
+
+    const customerSelect = document.getElementById("id_customer");
+    const contactPersonSelect = document.getElementById(
+        "id_contact_person"
+    );
+
+    const contactPeopleElement = document.getElementById(
+        "sales-contact-people-data"
+    );
+
+    if (
+        customerSelect &&
+        contactPersonSelect &&
+        contactPeopleElement
+    ) {
+
+        let contactPeople = [];
+
+        try {
+            contactPeople = JSON.parse(
+                contactPeopleElement.textContent
+            );
+        } catch (error) {
+            console.error(
+                "No se han podido cargar los interlocutores.",
+                error
+            );
+        }
+
+        function populateContactPeople(selectedId = "") {
+
+            const customerId = customerSelect.value;
+
+            contactPersonSelect.innerHTML = "";
+
+            contactPersonSelect.add(
+                new Option("---------", "")
+            );
+
+            const people = contactPeople.filter(function (person) {
+                return String(person.contact_id) === String(customerId);
+            });
+
+            people.forEach(function (person) {
+
+                let label = person.name;
+
+                if (person.position) {
+                    label += " — " + person.position;
+                }
+
+                contactPersonSelect.add(
+                    new Option(label, person.id)
+                );
+
+            });
+
+            if (selectedId) {
+                contactPersonSelect.value = String(selectedId);
+            }
+
+        }
+
+        // Mantener la selección inicial si el formulario vuelve con errores.
+        const initialContactPerson = contactPersonSelect.value;
+
+        populateContactPeople(initialContactPerson);
+
+        // Al cambiar de cliente se limpia la persona seleccionada.
+        customerSelect.addEventListener("change", function () {
+            populateContactPeople("");
+        });
+
+    }
+
+});
+</script>
+
+{% endblock %}

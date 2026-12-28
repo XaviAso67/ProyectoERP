@@ -1,0 +1,87 @@
+
+{% extends "base.html" %}
+
+{% block title %}Mis empresas | MiProyecto ERP{% endblock %}
+
+{% block content %}
+
+<div class="page-heading">
+    <div>
+        <div class="page-eyebrow">GESTIÓN DE EMPRESAS</div>
+        <h1 class="page-title">Mis empresas</h1>
+        <p class="page-subtitle">
+            Selecciona la empresa con la que quieres trabajar.
+        </p>
+    </div>
+</div>
+
+<div class="row company-selection-grid">
+
+    {% for membership in memberships %}
+
+        <div class="col-12 col-md-6 col-xl-4">
+
+            <div class="card company-card">
+
+                <div class="card-body">
+
+                    {% if membership.company.logo %}
+
+                        <img src="{{ membership.company.logo.url }}"
+                             alt="Logotipo de {{ membership.company.name }}"
+                             class="company-card-logo">
+
+                    {% else %}
+
+                        <div class="company-card-placeholder">
+                            {{ membership.company.name|first|upper }}
+                        </div>
+
+                    {% endif %}
+
+                    <div class="company-card-info">
+
+                        <strong class="company-card-name">
+                            {{ membership.company.name }}
+                        </strong>
+
+                        <span class="company-card-role">
+                            {{ membership.get_role_display }}
+                        </span>
+
+                        <form method="post"
+                              action="{% url 'company_select' membership.company_id %}">
+                            {% csrf_token %}
+
+                            <button type="submit" class="btn btn-primary">
+                                Entrar en la empresa
+                            </button>
+                        </form>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    {% empty %}
+
+        <div class="col-12">
+            <div class="erp-card">
+                <div class="empty-state">
+                    <div class="empty-state-icon">EM</div>
+                    <h3>No tienes empresas asignadas</h3>
+                    <p>
+                        Contacta con el administrador para que te asigne una empresa.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+    {% endfor %}
+
+</div>
+
+{% endblock %}

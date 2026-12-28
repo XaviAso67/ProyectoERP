@@ -1,0 +1,426 @@
+
+{% load static %}
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>{% block title %}MiProyecto ERP{% endblock %}</title>
+
+    <link href="{% static 'vendor/bootstrap/bootstrap.min.css' %}" rel="stylesheet">
+    <link href="{% static 'css/app.css' %}" rel="stylesheet">
+</head>
+<body>
+
+{% if user.is_authenticated %}
+
+<div class="app-shell">
+
+    <aside class="sidebar">
+
+        <a href="{% url 'dashboard' %}" class="brand">
+            <span class="brand-name">MiProyecto</span>
+            <span class="brand-label">ERP</span>
+        </a>
+
+        <div class="sidebar-section-label">GENERAL</div>
+
+        <nav class="sidebar-nav">
+
+            {% if request.current_company %}
+                <a href="{% url 'dashboard' %}"
+                   class="sidebar-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+                    <span class="sidebar-icon">IN</span>
+                    <span>Panel principal</span>
+                </a>
+            {% else %}
+                <a href="{% url 'company_list' %}"
+                   class="sidebar-link {% if request.resolver_match.url_name == 'company_list' %}active{% endif %}">
+                    <span class="sidebar-icon">EM</span>
+                    <span>Seleccionar empresa</span>
+                </a>
+            {% endif %}
+
+            <a href="{% url 'company_list' %}"
+               class="sidebar-link {% if request.resolver_match.url_name == 'company_list' %}active{% endif %}">
+                <span class="sidebar-icon">GE</span>
+                <span>Gestión de empresas</span>
+            </a>
+
+            {% if request.current_company %}
+
+                <a href="{% url 'accounts:user_list' %}"
+                   class="sidebar-link {% if request.resolver_match.namespace == 'accounts' and request.resolver_match.url_name|slice:':5' == 'user_' %}active{% endif %}">
+                    <span class="sidebar-icon">US</span>
+                    <span>Usuarios</span>
+                </a>
+
+                {% if user.is_superuser or user.is_general_admin or request.company_membership.role == "admin" %}
+                    <a href="{% url 'accounts:group_list' %}"
+                       class="sidebar-link {% if request.resolver_match.namespace == 'accounts' and request.resolver_match.url_name|slice:':6' == 'group_' %}active{% endif %}">
+                        <span class="sidebar-icon">GP</span>
+                        <span>Grupos y permisos</span>
+                    </a>
+                {% endif %}
+
+                <a href="{% url 'documents:template_list' %}"
+                   class="sidebar-link {% if request.resolver_match.namespace == 'documents' and request.resolver_match.url_name|slice:':9' == 'template_' %}active{% endif %}">
+                    <span class="sidebar-icon">PL</span>
+                    <span>Plantillas de documentos</span>
+                </a>
+
+            {% endif %}
+
+        </nav>
+
+        {% if request.current_company %}
+
+            <div class="sidebar-section-label">GESTIÓN COMERCIAL</div>
+
+            <nav class="sidebar-nav">
+
+                <a href="{% url 'contact_list' %}"
+                   class="sidebar-link {% if request.resolver_match.url_name == 'contact_list' or request.resolver_match.url_name == 'contact_create' or request.resolver_match.url_name == 'contact_detail' or request.resolver_match.url_name == 'contact_edit' or request.resolver_match.url_name == 'contact_toggle_active' %}active{% endif %}">
+                    <span class="sidebar-icon">CO</span>
+                    <span>Contactos</span>
+                </a>
+
+                <a href="{% url 'product_list' %}"
+                   class="sidebar-link {% if request.resolver_match.url_name == 'product_list' or request.resolver_match.url_name == 'product_create' or request.resolver_match.url_name == 'product_detail' or request.resolver_match.url_name == 'product_edit' or request.resolver_match.url_name == 'product_toggle_active' %}active{% endif %}">
+                    <span class="sidebar-icon">PR</span>
+                    <span>Productos</span>
+                </a>
+
+            </nav>
+
+            <div class="sidebar-section-label">OPERACIONES</div>
+
+            <nav class="sidebar-nav">
+
+                <!-- COMPRAS -->
+
+                <div class="sidebar-group">
+
+                    <div class="sidebar-group-heading">
+                        <a href="{% url 'purchases:index' %}"
+                           class="sidebar-link {% if request.resolver_match.namespace == 'purchases' and not request.GET.type %}active{% endif %}">
+                            <span class="sidebar-icon">CP</span>
+                            <span>Compras</span>
+                        </a>
+                    </div>
+
+                    <nav id="sidebarPurchases" class="sidebar-submenu">
+
+                        <a href="{% url 'purchases:index' %}?type=quote"
+                           class="sidebar-link {% if request.resolver_match.namespace == 'purchases' and request.GET.type == 'quote' %}active{% endif %}">
+                            <span>Presupuestos</span>
+                        </a>
+
+                        <a href="{% url 'purchases:index' %}?type=order"
+                           class="sidebar-link {% if request.resolver_match.namespace == 'purchases' and request.GET.type == 'order' %}active{% endif %}">
+                            <span>Pedidos</span>
+                        </a>
+
+                        <a href="{% url 'purchases:index' %}?type=receipt"
+                           class="sidebar-link {% if request.resolver_match.namespace == 'purchases' and request.GET.type == 'receipt' %}active{% endif %}">
+                            <span>Recepciones</span>
+                        </a>
+
+                        <a href="{% url 'purchases:index' %}?type=bill"
+                           class="sidebar-link {% if request.resolver_match.namespace == 'purchases' and request.GET.type == 'bill' %}active{% endif %}">
+                            <span>Facturas</span>
+                        </a>
+
+                    </nav>
+
+                </div>
+
+                <!-- VENTAS -->
+
+                <div class="sidebar-group">
+
+                    <div class="sidebar-group-heading">
+                        <a href="{% url 'sales:index' %}"
+                           class="sidebar-link {% if request.resolver_match.namespace == 'sales' and not request.GET.type %}active{% endif %}">
+                            <span class="sidebar-icon">VE</span>
+                            <span>Ventas</span>
+                        </a>
+                    </div>
+
+                    <nav id="sidebarSales" class="sidebar-submenu">
+
+                        <a href="{% url 'sales:index' %}?type=quote"
+                           class="sidebar-link {% if request.resolver_match.namespace == 'sales' and request.GET.type == 'quote' %}active{% endif %}">
+                            <span>Presupuestos</span>
+                        </a>
+
+                        <a href="{% url 'sales:index' %}?type=order"
+                           class="sidebar-link {% if request.resolver_match.namespace == 'sales' and request.GET.type == 'order' %}active{% endif %}">
+                            <span>Pedidos</span>
+                        </a>
+
+                        <a href="{% url 'sales:index' %}?type=delivery"
+                           class="sidebar-link {% if request.resolver_match.namespace == 'sales' and request.GET.type == 'delivery' %}active{% endif %}">
+                            <span>Albaranes</span>
+                        </a>
+
+                        <a href="{% url 'sales:index' %}?type=invoice"
+                           class="sidebar-link {% if request.resolver_match.namespace == 'sales' and request.GET.type == 'invoice' %}active{% endif %}">
+                            <span>Facturas</span>
+                        </a>
+
+                    </nav>
+
+                </div>
+
+                <!-- CONTABILIDAD -->
+
+                <div class="sidebar-group">
+
+                    <div class="sidebar-group-heading">
+                        <a href="{% url 'accounting:index' %}"
+                           class="sidebar-link {% if request.resolver_match.namespace == 'accounting' %}active{% endif %}">
+                            <span class="sidebar-icon">CT</span>
+                            <span>Contabilidad</span>
+                        </a>
+                    </div>
+
+                    <nav id="sidebarAccounting" class="sidebar-submenu">
+
+                        <a href="{% url 'accounting:index' %}"
+                           class="sidebar-link {% if request.resolver_match.namespace == 'accounting' and request.resolver_match.url_name == 'index' %}active{% endif %}">
+                            <span>Libro diario</span>
+                        </a>
+
+                        <a href="{% url 'accounting:general_ledger' %}"
+                           class="sidebar-link {% if request.resolver_match.namespace == 'accounting' and request.resolver_match.url_name == 'general_ledger' %}active{% endif %}">
+                            <span>Libro mayor</span>
+                        </a>
+
+                        <a href="{% url 'accounting:account_plan' %}"
+                           class="sidebar-link {% if request.resolver_match.namespace == 'accounting' and request.resolver_match.url_name == 'account_plan' %}active{% endif %}">
+                            <span>Plan contable</span>
+                        </a>
+
+                        <a href="{% url 'accounting:trial_balance' %}"
+                           class="sidebar-link {% if request.resolver_match.namespace == 'accounting' and request.resolver_match.url_name == 'trial_balance' %}active{% endif %}">
+                            <span>Balance de sumas y saldos</span>
+                        </a>
+
+                    </nav>
+
+                </div>
+
+                <!-- TESORERÍA -->
+
+                <div class="sidebar-group">
+
+                    <div class="sidebar-group-heading">
+                        <a href="{% url 'treasury:bank_account_list' %}"
+                           class="sidebar-link {% if request.resolver_match.namespace == 'treasury' %}active{% endif %}">
+                            <span class="sidebar-icon">TS</span>
+                            <span>Tesorería</span>
+                        </a>
+                    </div>
+
+                    <nav id="sidebarTreasury" class="sidebar-submenu">
+
+                        <a href="{% url 'treasury:bank_account_list' %}"
+                           class="sidebar-link {% if request.resolver_match.namespace == 'treasury' and request.resolver_match.url_name|slice:':12' == 'bank_account' %}active{% endif %}">
+                            <span>Cuentas bancarias</span>
+                        </a>
+
+                        <a href="{% url 'treasury:cash_register_list' %}"
+                           class="sidebar-link {% if request.resolver_match.namespace == 'treasury' and request.resolver_match.url_name|slice:':12' == 'cash_register' %}active{% endif %}">
+                            <span>Cajas</span>
+                        </a>
+
+                        <a href="{% url 'treasury:sales_payment_list' %}"
+                           class="sidebar-link {% if request.resolver_match.namespace == 'treasury' and request.resolver_match.url_name|slice:':12' == 'sales_payment' %}active{% endif %}">
+                            <span>Cobros de clientes</span>
+                        </a>
+
+                        <a href="{% url 'treasury:purchase_payment_list' %}"
+                           class="sidebar-link {% if request.resolver_match.namespace == 'treasury' and request.resolver_match.url_name|slice:':15' == 'purchase_payment' %}active{% endif %}">
+                            <span>Pagos a proveedores</span>
+                        </a>
+
+                    </nav>
+
+                </div>
+
+            </nav>
+
+        {% endif %}
+
+        <div class="sidebar-section-label">SISTEMA</div>
+
+        <nav class="sidebar-nav">
+
+            <a href="/admin/" class="sidebar-link">
+                <span class="sidebar-icon">AD</span>
+                <span>Administración</span>
+            </a>
+
+        </nav>
+
+        <!-- USUARIO Y CIERRE DE SESIÓN -->
+
+        <div class="sidebar-bottom">
+
+            <div class="sidebar-user">
+
+                <div class="sidebar-user-avatar">
+                    {{ user.username|first|upper }}
+                </div>
+
+                <div class="sidebar-user-info">
+                    <strong>{{ user.username }}</strong>
+                    <small>Usuario conectado</small>
+                </div>
+
+            </div>
+
+            <form method="post" action="{% url 'logout' %}">
+                {% csrf_token %}
+
+                <button type="submit" class="sidebar-logout">
+                    <span>Salir</span>
+                    Cerrar sesión
+                </button>
+            </form>
+
+        </div>
+
+    </aside>
+
+    <main class="main-content">
+
+        <!-- EMPRESA ACTIVA -->
+
+        <header class="topbar">
+
+            <div class="topbar-company">
+
+                {% if request.current_company and request.current_company.logo %}
+
+                    <img src="{{ request.current_company.logo.url }}"
+                         alt="Logotipo de {{ request.current_company.name }}"
+                         class="topbar-company-logo">
+
+                {% else %}
+
+                    <div class="topbar-company-placeholder">
+                        {% if request.current_company %}
+                            {{ request.current_company.name|first|upper }}
+                        {% else %}
+                            E
+                        {% endif %}
+                    </div>
+
+                {% endif %}
+
+                <div class="topbar-company-info">
+
+                    <span class="topbar-company-label">
+                        {% if request.current_company %}
+                            EMPRESA ACTIVA
+                        {% else %}
+                            SIN EMPRESA ACTIVA
+                        {% endif %}
+                    </span>
+
+                    <strong class="topbar-company-name">
+                        {% if request.current_company %}
+                            {{ request.current_company.name }}
+                        {% else %}
+                            Ninguna empresa seleccionada
+                        {% endif %}
+                    </strong>
+
+                </div>
+
+            </div>
+
+            <!-- ACCIONES DE EMPRESA -->
+
+            <div class="topbar-actions">
+
+                {% if request.current_company %}
+
+                    <a href="{% url 'company_list' %}"
+                       class="btn btn-outline-primary btn-sm">
+                        Cambiar empresa
+                    </a>
+
+                    <form method="post" action="{% url 'company_exit' %}">
+                        {% csrf_token %}
+
+                        <button type="submit"
+                                class="btn btn-outline-danger btn-sm">
+                            Salir de empresa
+                        </button>
+                    </form>
+
+                {% else %}
+
+                    <a href="{% url 'company_list' %}"
+                       class="btn btn-primary btn-sm">
+                        Seleccionar empresa
+                    </a>
+
+                {% endif %}
+
+                {% if user.is_general_admin %}
+                    <a href="{% url 'company_create' %}"
+                       class="btn btn-primary btn-sm">
+                        + Crear empresa
+                    </a>
+                {% endif %}
+
+            </div>
+
+        </header>
+
+        <div class="content-wrapper">
+
+            {% if messages %}
+                {% for message in messages %}
+
+                    <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-{{ message.tags|default:'info' }}{% endif %} alert-dismissible fade show shadow-sm"
+                         role="alert">
+
+                        {{ message }}
+
+                        <button type="button"
+                                class="btn-close"
+                                data-bs-dismiss="alert"
+                                aria-label="Cerrar">
+                        </button>
+
+                    </div>
+
+                {% endfor %}
+            {% endif %}
+
+            {% block content %}{% endblock %}
+
+        </div>
+
+    </main>
+
+</div>
+
+{% else %}
+
+    <main class="auth-wrap">
+        {% block auth_content %}{% endblock %}
+    </main>
+
+{% endif %}
+
+<script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
+
+</body>
+</html>

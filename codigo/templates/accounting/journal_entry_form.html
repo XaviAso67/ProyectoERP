@@ -1,0 +1,263 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+    {% if entry %}Editar asiento{% else %}Nuevo asiento{% endif %} | Contabilidad
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-1">
+                {% if entry %}Editar asiento{% else %}Nuevo asiento contable{% endif %}
+            </h1>
+            <p class="text-muted mb-0">
+                Introduce la cabecera y los apuntes del asiento.
+            </p>
+        </div>
+
+        <a href="{% if entry %}{% url 'accounting:detail' entry.pk %}{% else %}{% url 'accounting:index' %}{% endif %}"
+           class="btn btn-outline-secondary">
+            Volver
+        </a>
+    </div>
+
+    <form method="post" novalidate>
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+            <div class="alert alert-danger">
+                {{ form.non_field_errors }}
+            </div>
+        {% endif %}
+
+        <div class="card mb-4">
+            <div class="card-header">
+                <strong>Datos del asiento</strong>
+            </div>
+
+            <div class="card-body">
+                <div class="row g-3">
+
+                    <div class="col-md-4">
+                        <label class="form-label" for="{{ form.journal.id_for_label }}">
+                            {{ form.journal.label }}
+                        </label>
+                        {{ form.journal }}
+                        {% for error in form.journal.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label" for="{{ form.entry_date.id_for_label }}">
+                            {{ form.entry_date.label }}
+                        </label>
+                        {{ form.entry_date }}
+                        {% for error in form.entry_date.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label" for="{{ form.external_reference.id_for_label }}">
+                            {{ form.external_reference.label }}
+                        </label>
+                        {{ form.external_reference }}
+                        {% for error in form.external_reference.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label" for="{{ form.description.id_for_label }}">
+                            {{ form.description.label }}
+                        </label>
+                        {{ form.description }}
+                        {% for error in form.description.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <strong>Apuntes contables</strong>
+
+                <button type="button" class="btn btn-sm btn-outline-primary" id="add-line">
+                    Añadir apunte
+                </button>
+            </div>
+
+            <div class="card-body">
+
+                {{ formset.management_form }}
+
+                {% if formset.non_form_errors %}
+                    <div class="alert alert-danger">
+                        {{ formset.non_form_errors }}
+                    </div>
+                {% endif %}
+
+                <div id="journal-lines">
+
+                    {% for line_form in formset %}
+                        <div class="journal-line border rounded p-3 mb-3">
+
+                            <div class="row g-3 align-items-end">
+
+                                {% for hidden in line_form.hidden_fields %}
+                                    {{ hidden }}
+                                {% endfor %}
+
+                                <div class="col-lg-4">
+                                    <label class="form-label">
+                                        Cuenta
+                                    </label>
+                                    {{ line_form.account }}
+                                    {% for error in line_form.account.errors %}
+                                        <div class="text-danger small">{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+
+                                <div class="col-lg-3">
+                                    <label class="form-label">
+                                        Concepto
+                                    </label>
+                                    {{ line_form.description }}
+                                    {% for error in line_form.description.errors %}
+                                        <div class="text-danger small">{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+
+                                <div class="col-lg-2">
+                                    <label class="form-label">
+                                        Debe
+                                    </label>
+                                    {{ line_form.debit }}
+                                    {% for error in line_form.debit.errors %}
+                                        <div class="text-danger small">{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+
+                                <div class="col-lg-2">
+                                    <label class="form-label">
+                                        Haber
+                                    </label>
+                                    {{ line_form.credit }}
+                                    {% for error in line_form.credit.errors %}
+                                        <div class="text-danger small">{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+
+                                <div class="col-lg-1">
+                                    <div class="form-check">
+                                        {{ line_form.DELETE }}
+                                        <label class="form-check-label small">
+                                            Eliminar
+                                        </label>
+                                    </div>
+                                </div>
+
+                                {% if line_form.non_field_errors %}
+                                    <div class="col-12 text-danger small">
+                                        {{ line_form.non_field_errors }}
+                                    </div>
+                                {% endif %}
+
+                            </div>
+                        </div>
+                    {% endfor %}
+
+                </div>
+
+                <template id="empty-line-template">
+                    <div class="journal-line border rounded p-3 mb-3">
+                        <div class="row g-3 align-items-end">
+
+                            {% for hidden in formset.empty_form.hidden_fields %}
+                                {{ hidden }}
+                            {% endfor %}
+
+                            <div class="col-lg-4">
+                                <label class="form-label">Cuenta</label>
+                                {{ formset.empty_form.account }}
+                            </div>
+
+                            <div class="col-lg-3">
+                                <label class="form-label">Concepto</label>
+                                {{ formset.empty_form.description }}
+                            </div>
+
+                            <div class="col-lg-2">
+                                <label class="form-label">Debe</label>
+                                {{ formset.empty_form.debit }}
+                            </div>
+
+                            <div class="col-lg-2">
+                                <label class="form-label">Haber</label>
+                                {{ formset.empty_form.credit }}
+                            </div>
+
+                            <div class="col-lg-1">
+                                <div class="form-check">
+                                    {{ formset.empty_form.DELETE }}
+                                    <label class="form-check-label small">Eliminar</label>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </template>
+
+                <div class="alert alert-info mb-0">
+                    El asiento se guardará como borrador. Para contabilizarlo,
+                    tendrá que tener al menos dos apuntes y estar cuadrado.
+                </div>
+
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-end gap-2">
+            <a href="{% if entry %}{% url 'accounting:detail' entry.pk %}{% else %}{% url 'accounting:index' %}{% endif %}"
+               class="btn btn-outline-secondary">
+                Cancelar
+            </a>
+
+            <button type="submit" class="btn btn-primary">
+                Guardar borrador
+            </button>
+        </div>
+
+    </form>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const addButton = document.getElementById("add-line");
+    const container = document.getElementById("journal-lines");
+    const template = document.getElementById("empty-line-template");
+    const totalForms = document.getElementById("id_lines-TOTAL_FORMS");
+
+    if (!addButton || !container || !template || !totalForms) {
+        return;
+    }
+
+    addButton.addEventListener("click", function () {
+        const index = Number(totalForms.value);
+        const html = template.innerHTML.replace(/__prefix__/g, index);
+
+        const wrapper = document.createElement("div");
+        wrapper.innerHTML = html.trim();
+
+        container.appendChild(wrapper.firstElementChild);
+        totalForms.value = index + 1;
+    });
+});
+</script>
+{% endblock %}

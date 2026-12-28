@@ -1,0 +1,298 @@
+﻿
+{% extends "base.html" %}
+
+{% block title %}Pago {{ payment.number }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-3">
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h1 class="h3 mb-1">Pago {{ payment.number }}</h1>
+            <p class="text-muted mb-0">
+                Consulta del pago y de sus aplicaciones a facturas de proveedor.
+            </p>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+
+            {% if can_edit and unallocated_amount > 0 and payment.status == "draft" %}
+                <a href="{% url 'treasury:purchase_payment_allocate' payment.pk %}"
+                   class="btn btn-primary">
+                    Aplicar a facturas
+                </a>
+            {% endif %}
+
+            {% if payment.status == "draft" and can_edit %}
+                <form method="post"
+                      action="{% url 'treasury:purchase_payment_post' payment.pk %}"
+                      onsubmit="return confirm('Â¿Contabilizar este pago? Esta operaciÃ³n generarÃ¡ el asiento contable y actualizarÃ¡ los vencimientos.');">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-success">
+                        <i class="bi bi-journal-check me-1"></i>
+                        Contabilizar pago
+                    </button>
+                </form>
+            {% endif %}
+
+            <a href="{% url 'treasury:purchase_payment_list' %}"
+               class="btn btn-outline-secondary">
+                Volver a pagos
+            </a>
+        </div>
+    </div>
+
+    <!-- Datos del pago -->
+    <div class="card mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <strong>Datos del pago</strong>
+
+            <span class="badge
+                {% if payment.status == 'posted' %}bg-success
+                {% elif payment.status == 'cancelled' %}bg-danger
+                {% else %}bg-secondary{% endif %}">
+                {{ payment.get_status_display }}
+            </span>
+        </div>
+
+        <div class="card-body">
+            <div class="row g-3">
+
+                <div class="col-md-4">
+                    <div class="text-muted small">Proveedor</div>
+                    <strong>{{ payment.supplier }}</strong>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="text-muted small">Fecha</div>
+                    {{ payment.payment_date|date:"d/m/Y" }}
+                </div>
+
+                <div class="col-md-4">
+                    <div class="text-muted small">Importe</div>
+                    <strong>{{ payment.amount|floatformat:2 }} â‚¬</strong>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="text-muted small">Forma de pago</div>
+                    {{ payment.get_payment_method_display }}
+                </div>
+
+                <div class="col-md-4">
+                    <div class="text-muted small">Cuenta bancaria</div>
+                    {% if payment.bank_account %}
+                        {{ payment.bank_account }}
+                    {% else %}
+                        â€”
+                    {% endif %}
+                </div>
+
+                <div class="col-md-4">
+                    <div class="text-muted small">Caja</div>
+                    {% if payment.cash_register %}
+                        {{ payment.cash_register }}
+                    {% else %}
+                        â€”
+                    {% endif %}
+                </div>
+
+                <div class="col-md-6">
+                    <div class="text-muted small">Referencia</div>
+                    {{ payment.reference|default:"â€”" }}
+                </div>
+
+                <div class="col-md-6">
+                    <div class="text-muted small">Observaciones</div>
+                    {{ payment.notes|default:"â€”"|linebreaksbr }}
+                </div>
+
+                {% if payment.journal_entry %}
+                    <div class="col-md-6">
+                        <div class="text-muted small">Asiento contable del pago</div>
+                        <a href="{% url 'accounting:detail' payment.journal_entry.pk %}"
+                           class="fw-semibold text-decoration-none">
+                            {{ payment.journal_entry.number }}
+                        </a>
+                    </div>
+                {% endif %}
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Resumen de importes -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Importe del pago</div>
+                    <div class="fs-4 fw-semibold">
+                        {{ payment.amount|floatformat:2 }} â‚¬
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Importe aplicado</div>
+                    <div class="fs-4 fw-semibold text-success">
+                        {{ allocated_amount|floatformat:2 }} â‚¬
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Pendiente de aplicar</div>
+                    <div class="fs-4 fw-semibold">
+                        {{ unallocated_amount|floatformat:2 }} â‚¬
+                    </div>
+                    {% if payment.status == "posted" and unallocated_amount > 0 %}
+                        <div class="small text-muted mt-1">
+                            Anticipo disponible en la cuenta 407.
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Facturas y aplicaciones -->
+    <div class="card mb-4">
+
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <strong>Facturas a las que se aplica este pago</strong>
+
+            {% if can_edit and payment.status == "draft" and unallocated_amount > 0 %}
+                <a href="{% url 'treasury:purchase_payment_allocate' payment.pk %}"
+                   class="btn btn-sm btn-outline-primary">
+                    AÃ±adir aplicaciÃ³n
+                </a>
+            {% endif %}
+        </div>
+
+        <div class="card-body p-0">
+
+            {% if allocations %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+
+                        <thead>
+                            <tr>
+                                <th>Factura</th>
+                                <th>Vencimiento</th>
+                                <th class="text-end">Importe aplicado</th>
+                                <th>Asiento de aplicaciÃ³n</th>
+                                {% if can_edit %}
+                                    <th class="text-end">Acciones</th>
+                                {% endif %}
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for allocation in allocations %}
+                                <tr>
+                                    <td>
+                                        {{ allocation.due_date.invoice.number }}
+                                    </td>
+
+                                    <td class="text-nowrap">
+                                        {{ allocation.due_date.due_date|date:"d/m/Y" }}
+                                    </td>
+
+                                    <td class="text-end text-nowrap">
+                                        {{ allocation.amount|floatformat:2 }} â‚¬
+                                    </td>
+
+                                    <td>
+                                        {% if allocation.application_entry %}
+                                            <a href="{% url 'accounting:detail' allocation.application_entry.pk %}"
+                                               class="text-decoration-none">
+                                                {{ allocation.application_entry.number }}
+                                            </a>
+                                        {% else %}
+                                            â€”
+                                        {% endif %}
+                                    </td>
+
+                                    {% if can_edit %}
+                                        <td class="text-end">
+                                            {% if payment.status == "draft" and not allocation.application_entry %}
+                                                <form method="post"
+                                                      action="{% url 'treasury:purchase_payment_allocation_remove' payment.pk allocation.pk %}"
+                                                      class="d-inline"
+                                                      onsubmit="return confirm('Â¿Retirar esta aplicaciÃ³n del pago?');">
+                                                    {% csrf_token %}
+                                                    <button type="submit"
+                                                            class="btn btn-sm btn-outline-danger">
+                                                        Retirar
+                                                    </button>
+                                                </form>
+                                            {% endif %}
+                                        </td>
+                                    {% endif %}
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+
+                    </table>
+                </div>
+
+            {% else %}
+                <div class="p-4 text-center text-muted">
+                    Este pago todavÃ­a no estÃ¡ aplicado a ninguna factura.
+
+                    {% if payment.status == "draft" %}
+                        <div class="small mt-1">
+                            Puedes distribuir el importe entre una o varias
+                            facturas pendientes del proveedor antes de contabilizarlo.
+                        </div>
+                    {% elif payment.status == "posted" and unallocated_amount > 0 %}
+                        <div class="small mt-1">
+                            El importe pendiente queda registrado como anticipo
+                            al proveedor en la cuenta 407.
+                        </div>
+                    {% endif %}
+                </div>
+            {% endif %}
+
+        </div>
+    </div>
+
+    <!-- Aplicar anticipo -->
+    {% if payment.status == "posted" and can_edit and unallocated_amount > 0 %}
+
+        <div class="card border-primary mb-4">
+
+            <div class="card-header">
+                <strong>
+                    <i class="bi bi-arrow-left-right me-1"></i>
+                    Aplicar anticipo a una factura
+                </strong>
+            </div>
+
+            <div class="card-body">
+                <p class="text-muted">
+                    El anticipo disponible puede aplicarse a una factura
+                    pendiente del mismo proveedor. Se generarÃ¡ el asiento
+                    de aplicaciÃ³n correspondiente.
+                </p>
+
+                <a href="{% url 'treasury:purchase_payment_advance_apply' payment.pk %}"
+                   class="btn btn-primary">
+                    Aplicar anticipo
+                </a>
+            </div>
+
+        </div>
+
+    {% endif %}
+
+</div>
+{% endblock %}

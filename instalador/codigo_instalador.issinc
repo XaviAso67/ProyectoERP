@@ -1,0 +1,728 @@
+[Code]
+
+var
+  SelectedDatabaseService: String;
+  SelectedDatabaseEngine: String;
+  SelectedOperationMode: String;
+  SelectedApplicationPort: String;
+
+  ClientConfigPage: TInputQueryWizardPage;
+  ClientServerAddress: String;
+  ClientServerPort: String;
+
+
+function ServiceExists(const ServiceName: String): Boolean;
+var
+  ResultCode: Integer;
+begin
+  Result := Exec(
+    ExpandConstant('{sys}\sc.exe'),
+    'query "' + ServiceName + '"',
+    '',
+    SW_HIDE,
+    ewWaitUntilTerminated,
+    ResultCode
+  ) and (ResultCode = 0);
+end;
+
+
+function IsClientMode(): Boolean;
+begin
+  Result := WizardIsTaskSelected('cliente');
+end;
+
+
+function IsServerInstallationMode(): Boolean;
+begin
+  Result :=
+    WizardIsTaskSelected('monopuesto') or
+    WizardIsTaskSelected('servidor');
+end;
+
+
+function GetSelectedOperationMode(): String;
+begin
+  if WizardIsTaskSelected('cliente') then
+    Result := 'cliente'
+  else if WizardIsTaskSelected('servidor') then
+    Result := 'servidor'
+  else
+    Result := 'monopuesto';
+end;
+
+
+function GetSelectedDatabaseEngine(): String;
+begin
+  if WizardIsTaskSelected('mariadb') then
+    Result := 'mariadb'
+  else
+    Result := 'mysql';
+end;
+
+
+function InitializeSetup(): Boolean;
+begin
+  Result := False;
+
+  if not IsAdminInstallMode then
+  begin
+    MsgBox(
+      'La instalación necesita permisos de administrador.',
+      mbCriticalError,
+      MB_OK
+    );
+    Exit;
+  end;
+
+  Result := True;
+end;
+
+
+procedure InitializeWizard();
+begin
+  ClientConfigPage := CreateInputQueryPage(
+    wpSelectTasks,
+    'Configuración del equipo cliente',
+    'Conexión con el servidor MiProyecto ERP',
+    'Indica el nombre o la dirección IP del ordenador donde está instalado el servidor.'
+  );
+
+  ClientConfigPage.Add(
+    'Nombre o dirección IP del servidor:',
+    False
+  );
+
+  ClientConfigPage.Add(
+    'Puerto de la aplicación:',
+    False
+  );
+
+  ClientConfigPage.Values[0] := '';
+  ClientConfigPage.Values[1] := '8000';
+end;
+
+
+function ShouldSkipPage(PageID: Integer): Boolean;
+begin
+  Result := False;
+
+  if Assigned(ClientConfigPage) then
+  begin
+    if PageID = ClientConfigPage.ID then
+      Result := not IsClientMode();
+  end;
+end;
+
+
+function IsValidServerAddress(const Address: String): Boolean;
+var
+  I: Integer;
+  C: Char;
+begin
+  Result := False;
+
+  if Address = '' then
+    Exit;
+
+  if Address <> Trim(Address) then
+    Exit;
+
+  for I := 1 to Length(Address) do
+  begin
+    C := Address[I];
+
+    if not (
+      ((C >= 'A') and (C <= 'Z')) or
+      ((C >= 'a') and (C <= 'z')) or
+      ((C >= '0') and (C <= '9')) or
+      (C = '.') or
+      (C = '-') or
+      (C = ':') or
+      (C = '[') or
+      (C = ']')
+    ) then
+      Exit;
+  end;
+
+  Result := True;
+end;
+
+
+function ValidateClientConfiguration(): Boolean;
+var
+  Address: String;
+  PortText: String;
+  PortNumber: Integer;
+begin
+  Result := False;
+
+  Address := Trim(ClientConfigPage.Values[0]);
+  PortText := Trim(ClientConfigPage.Values[1]);
+
+  if not IsValidServerAddress(Address) then
+  begin
+    MsgBox(
+      'La dirección del servidor no es válida.' +
+      Chr(13) + Chr(10) +
+      'Introduce un nombre de equipo o una dirección IP, sin protocolo ni rutas.',
+      mbError,
+      MB_OK
+    );
+    Exit;
+  end;
+
+  PortNumber := StrToIntDef(PortText, 0);
+
+  if (PortNumber < 1) or (PortNumber > 65535) then
+  begin
+    MsgBox(
+      'El puerto de la aplicación debe ser un número entre 1 y 65535.',
+      mbError,
+      MB_OK
+    );
+    Exit;
+  end;
+
+  ClientServerAddress := Address;
+  ClientServerPort := IntToStr(PortNumber);
+
+  Result := True;
+end;
+
+
+function IsTaskSelectionValid(): Boolean;
+var
+  ModeCount: Integer;
+  EngineCount: Integer;
+begin
+  ModeCount := 0;
+  EngineCount := 0;
+
+  if WizardIsTaskSelected('monopuesto') then
+    ModeCount := ModeCount + 1;
+
+  if WizardIsTaskSelected('servidor') then
+    ModeCount := ModeCount + 1;
+
+  if WizardIsTaskSelected('cliente') then
+    ModeCount := ModeCount + 1;
+
+  if WizardIsTaskSelected('mariadb') then
+    EngineCount := EngineCount + 1;
+
+  if WizardIsTaskSelected('mysql') then
+    EngineCount := EngineCount + 1;
+
+  Result := (ModeCount = 1);
+
+  if Result then
+  begin
+    if IsClientMode() then
+      Result := (EngineCount = 0)
+    else
+      Result := (EngineCount = 1);
+  end;
+
+  if not Result then
+  begin
+    MsgBox(
+      'La selección no es válida.' +
+      Chr(13) + Chr(10) + Chr(13) + Chr(10) +
+      'Selecciona exactamente una modalidad:' +
+      Chr(13) + Chr(10) +
+      '- Monopuesto' +
+      Chr(13) + Chr(10) +
+      '- Servidor' +
+      Chr(13) + Chr(10) +
+      '- Cliente' +
+      Chr(13) + Chr(10) + Chr(13) + Chr(10) +
+      'Para monopuesto o servidor selecciona también un motor de base de datos.' +
+      Chr(13) + Chr(10) +
+      'Para cliente no selecciones ningún motor.',
+      mbError,
+      MB_OK
+    );
+  end;
+end;
+
+
+function ValidateNoExistingServices(): Boolean;
+var
+  DatabaseService: String;
+begin
+  Result := True;
+
+  if IsClientMode() then
+    Exit;
+
+  if ServiceExists('MiProyectoERP') then
+  begin
+    MsgBox(
+      'Ya existe el servicio MiProyectoERP.' +
+      Chr(13) + Chr(10) +
+      'No se modificará una instalación existente.',
+      mbCriticalError,
+      MB_OK
+    );
+
+    Result := False;
+    Exit;
+  end;
+
+  if WizardIsTaskSelected('mariadb') then
+    DatabaseService := 'MiProyectoERP-MariaDB'
+  else
+    DatabaseService := 'MiProyectoERP-MySQL';
+
+  if ServiceExists(DatabaseService) then
+  begin
+    MsgBox(
+      'Ya existe el servicio ' + DatabaseService + '.' +
+      Chr(13) + Chr(10) +
+      'No se modificará una instalación existente.',
+      mbCriticalError,
+      MB_OK
+    );
+
+    Result := False;
+    Exit;
+  end;
+end;
+
+
+function NextButtonClick(CurPageID: Integer): Boolean;
+begin
+  Result := True;
+
+  if CurPageID = wpSelectTasks then
+  begin
+    if not IsTaskSelectionValid() then
+    begin
+      Result := False;
+      Exit;
+    end;
+
+    if not ValidateNoExistingServices() then
+    begin
+      Result := False;
+      Exit;
+    end;
+  end;
+
+  if Assigned(ClientConfigPage) then
+  begin
+    if CurPageID = ClientConfigPage.ID then
+    begin
+      if IsClientMode() then
+        Result := ValidateClientConfiguration();
+    end;
+  end;
+end;
+
+
+function AddServerFirewallRule(const Port: String): Boolean;
+var
+  ResultCode: Integer;
+  Parameters: String;
+begin
+  Result := False;
+
+  Parameters :=
+    'advfirewall firewall add rule ' +
+    'name="MiProyectoERP-Servidor-TCP" ' +
+    'dir=in ' +
+    'action=allow ' +
+    'protocol=TCP ' +
+    'localport=' + Port + ' ' +
+    'remoteip=localsubnet ' +
+    'profile=private,domain ' +
+    'enable=yes';
+
+  if Exec(
+    ExpandConstant('{sys}\netsh.exe'),
+    Parameters,
+    '',
+    SW_HIDE,
+    ewWaitUntilTerminated,
+    ResultCode
+  ) then
+  begin
+    Result := (ResultCode = 0);
+  end;
+end;
+
+
+procedure SaveInstallationRegistry(
+  const OperationMode: String;
+  const ApplicationPort: String
+);
+begin
+  if not RegWriteStringValue(
+    HKLM,
+    'Software\MiProyectoERP',
+    'OperationMode',
+    OperationMode
+  ) then
+    RaiseException(
+      'No se pudo guardar el modo de funcionamiento en el registro.'
+    );
+
+  if not RegWriteStringValue(
+    HKLM,
+    'Software\MiProyectoERP',
+    'ApplicationPort',
+    ApplicationPort
+  ) then
+    RaiseException(
+      'No se pudo guardar el puerto de aplicación en el registro.'
+    );
+end;
+
+
+procedure InstallERPClient();
+var
+  ResultCode: Integer;
+  PowerShell: String;
+  ScriptPath: String;
+  Parameters: String;
+  DataRoot: String;
+begin
+  PowerShell :=
+    ExpandConstant(
+      '{sys}\WindowsPowerShell\v1.0\powershell.exe'
+    );
+
+  ScriptPath :=
+    ExpandConstant(
+      '{app}\scripts\cliente\configurar_cliente.ps1'
+    );
+
+  DataRoot :=
+    ExpandConstant(
+      '{commonappdata}\MiProyectoERP'
+    );
+
+  if not FileExists(ScriptPath) then
+    RaiseException(
+      'No se encuentra el script de configuración del cliente: ' +
+      ScriptPath
+    );
+
+  Parameters :=
+    '-NoProfile -ExecutionPolicy Bypass -File "' +
+    ScriptPath +
+    '" -Servidor "' + ClientServerAddress +
+    '" -Puerto ' + ClientServerPort +
+    ' -DataRoot "' + DataRoot + '"';
+
+  if not Exec(
+    PowerShell,
+    Parameters,
+    ExpandConstant('{app}'),
+    SW_SHOW,
+    ewWaitUntilTerminated,
+    ResultCode
+  ) then
+  begin
+    RaiseException(
+      'No se pudo iniciar la configuración del equipo cliente.'
+    );
+  end;
+
+  if ResultCode <> 0 then
+  begin
+    RaiseException(
+      'Ha fallado la configuración del cliente. Código de salida: ' +
+      IntToStr(ResultCode)
+    );
+  end;
+
+  SelectedOperationMode := 'cliente';
+  SelectedApplicationPort := ClientServerPort;
+
+  SaveInstallationRegistry(
+    SelectedOperationMode,
+    SelectedApplicationPort
+  );
+end;
+
+
+procedure InstallERPServer();
+var
+  ResultCode: Integer;
+  Engine: String;
+  Mode: String;
+  DatabasePort: String;
+  ApplicationPort: String;
+  Parameters: String;
+  PowerShell: String;
+  ScriptPath: String;
+begin
+  if not IsTaskSelectionValid() then
+    RaiseException(
+      'La selección del instalador no es válida.'
+    );
+
+  Engine := GetSelectedDatabaseEngine();
+
+  if Engine = 'mariadb' then
+  begin
+    DatabasePort := '3308';
+    SelectedDatabaseService := 'MiProyectoERP-MariaDB';
+  end
+  else
+  begin
+    DatabasePort := '3307';
+    SelectedDatabaseService := 'MiProyectoERP-MySQL';
+  end;
+
+  Mode := GetSelectedOperationMode();
+  ApplicationPort := '8000';
+
+  SelectedDatabaseEngine := Engine;
+  SelectedOperationMode := Mode;
+  SelectedApplicationPort := ApplicationPort;
+
+  PowerShell :=
+    ExpandConstant(
+      '{sys}\WindowsPowerShell\v1.0\powershell.exe'
+    );
+
+  ScriptPath :=
+    ExpandConstant(
+      '{app}\scripts\servidor\instalar_servidor.ps1'
+    );
+
+  if not FileExists(ScriptPath) then
+    RaiseException(
+      'No se encuentra el script de instalación: ' + ScriptPath
+    );
+
+  Parameters :=
+    '-NoProfile -ExecutionPolicy Bypass -File "' +
+    ScriptPath +
+    '" -Motor ' + Engine +
+    ' -Modo ' + Mode +
+    ' -PuertoBaseDatos ' + DatabasePort +
+    ' -PuertoAplicacion ' + ApplicationPort +
+    ' -InstallRoot "' + ExpandConstant('{app}') +
+    '" -DataRoot "' +
+    ExpandConstant('{commonappdata}\MiProyectoERP') + '"';
+
+  if not Exec(
+    PowerShell,
+    Parameters,
+    ExpandConstant('{app}'),
+    SW_SHOW,
+    ewWaitUntilTerminated,
+    ResultCode
+  ) then
+  begin
+    RaiseException(
+      'No se pudo iniciar el proceso de instalación de MiProyecto ERP.'
+    );
+  end;
+
+  if ResultCode <> 0 then
+  begin
+    RaiseException(
+      'La instalación ha fallado. Código de salida: ' +
+      IntToStr(ResultCode) +
+      '. Revisa los mensajes de PowerShell.'
+    );
+  end;
+
+  if Mode = 'servidor' then
+  begin
+    if not AddServerFirewallRule(ApplicationPort) then
+    begin
+      MsgBox(
+        'El ERP se ha instalado, pero no se ha podido crear la regla del firewall.' +
+        Chr(13) + Chr(10) +
+        'El acceso desde otros ordenadores podría estar bloqueado.',
+        mbError,
+        MB_OK
+      );
+    end;
+  end;
+
+  if not RegWriteStringValue(
+    HKLM,
+    'Software\MiProyectoERP',
+    'DatabaseService',
+    SelectedDatabaseService
+  ) then
+    RaiseException(
+      'No se pudo guardar el servicio de base de datos en el registro.'
+    );
+
+  if not RegWriteStringValue(
+    HKLM,
+    'Software\MiProyectoERP',
+    'DatabaseEngine',
+    SelectedDatabaseEngine
+  ) then
+    RaiseException(
+      'No se pudo guardar el motor de base de datos en el registro.'
+    );
+
+  SaveInstallationRegistry(
+    SelectedOperationMode,
+    SelectedApplicationPort
+  );
+end;
+
+
+procedure InstallSelectedMode();
+begin
+  if IsClientMode() then
+    InstallERPClient()
+  else
+    InstallERPServer();
+end;
+
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssPostInstall then
+    InstallSelectedMode();
+end;
+
+
+procedure WaitForServiceRemoval(const ServiceName: String);
+var
+  Attempt: Integer;
+begin
+  for Attempt := 1 to 20 do
+  begin
+    if not ServiceExists(ServiceName) then
+      Exit;
+
+    Sleep(500);
+  end;
+
+  if ServiceExists(ServiceName) then
+    RaiseException(
+      'No se ha podido eliminar el servicio ' + ServiceName +
+      '. No se continuará con la desinstalación para evitar dejar un servicio huérfano.'
+    );
+end;
+
+
+procedure RemoveApplicationService();
+var
+  ServiceExe: String;
+  ResultCode: Integer;
+  ExecOK: Boolean;
+begin
+  if not ServiceExists('MiProyectoERP') then
+    Exit;
+
+  ServiceExe := ExpandConstant(
+    '{app}\servicio\MiProyectoERPService.exe'
+  );
+
+  if not FileExists(ServiceExe) then
+  begin
+    Log(
+      'No se encuentra WinSW. No se eliminará el servicio automáticamente.'
+    );
+
+    RaiseException(
+      'No se encuentra el ejecutable WinSW para retirar el servicio MiProyectoERP. ' +
+      'Se cancela la desinstalación para evitar dejar un servicio huérfano.'
+    );
+  end;
+
+  ExecOK := Exec(
+    ServiceExe,
+    'stop',
+    ExpandConstant('{app}\servicio'),
+    SW_HIDE,
+    ewWaitUntilTerminated,
+    ResultCode
+  );
+
+  if not ExecOK then
+    Log('No se pudo ejecutar WinSW stop para MiProyectoERP.')
+  else
+    Log('WinSW stop. Código de salida: ' + IntToStr(ResultCode));
+
+  ExecOK := Exec(
+    ServiceExe,
+    'uninstall',
+    ExpandConstant('{app}\servicio'),
+    SW_HIDE,
+    ewWaitUntilTerminated,
+    ResultCode
+  );
+
+  if not ExecOK then
+    RaiseException(
+      'No se pudo ejecutar WinSW para desinstalar el servicio MiProyectoERP.'
+    );
+
+  Log('WinSW uninstall. Código de salida: ' + IntToStr(ResultCode));
+
+  WaitForServiceRemoval('MiProyectoERP');
+end;
+
+
+procedure RemoveServerFirewallRule();
+var
+  ResultCode: Integer;
+begin
+  Exec(
+    ExpandConstant('{sys}\netsh.exe'),
+    'advfirewall firewall delete rule ' +
+    'name="MiProyectoERP-Servidor-TCP"',
+    '',
+    SW_HIDE,
+    ewWaitUntilTerminated,
+    ResultCode
+  );
+
+  if ResultCode <> 0 then
+    Log(
+      'No se pudo eliminar la regla de firewall MiProyectoERP-Servidor-TCP.'
+    );
+end;
+
+
+procedure CurUninstallStepChanged(
+  CurUninstallStep: TUninstallStep
+);
+var
+  OperationMode: String;
+begin
+  if CurUninstallStep = usUninstall then
+  begin
+    if RegQueryStringValue(
+      HKLM,
+      'Software\MiProyectoERP',
+      'OperationMode',
+      OperationMode
+    ) then
+    begin
+      if (OperationMode = 'monopuesto') or
+         (OperationMode = 'servidor') then
+      begin
+        RemoveApplicationService();
+      end;
+
+      if OperationMode = 'servidor' then
+        RemoveServerFirewallRule();
+    end;
+
+    {
+      Se conserva el servicio MariaDB/MySQL.
+      Se conservan los datos de las bases de datos.
+      No se detiene ni elimina el motor de base de datos.
+    }
+
+    RegDeleteKeyIncludingSubkeys(
+      HKLM,
+      'Software\MiProyectoERP'
+    );
+  end;
+end;

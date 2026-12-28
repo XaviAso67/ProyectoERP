@@ -1,0 +1,925 @@
+
+{% extends "base.html" %}
+{% load l10n %}
+
+{% block title %}{{ document.number }} | Ventas | MiProyecto ERP{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid">
+
+    <!-- Cabecera -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <div class="text-muted small mb-1">
+                {{ document.get_document_type_display }}
+            </div>
+            <h1 class="h3 mb-1">{{ document.number }}</h1>
+            <p class="text-muted mb-0">{{ company.name }}</p>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+
+            <a href="{% url 'documents:sales_print' document.pk %}"
+               target="_blank"
+               class="btn btn-outline-secondary">
+                <i class="bi bi-printer me-1"></i>
+                Imprimir
+            </a>
+
+            <a href="{% url 'documents:sales_pdf' document.pk %}"
+               class="btn btn-danger">
+                <i class="bi bi-file-earmark-pdf me-1"></i>
+                Descargar PDF
+            </a>
+
+            <a href="{% url 'sales:index' %}"
+               class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1"></i>
+                Volver al listado
+            </a>
+
+        </div>
+    </div>
+
+    <!-- Datos generales -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-12 col-xl-8">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white py-3">
+                    <h2 class="h5 mb-0">Datos del documento</h2>
+                </div>
+
+                <div class="card-body">
+                    <div class="row g-3">
+
+                        <!-- Cliente -->
+                        <div class="col-12 col-md-6">
+                            <div class="text-muted small">Cliente</div>
+                            <div class="fw-semibold">
+                                {{ document.contact_name|default:document.customer.name }}
+                            </div>
+
+                            {% if document.contact_legal_name %}
+                                <div>{{ document.contact_legal_name }}</div>
+                            {% endif %}
+
+                            {% if document.contact_tax_id %}
+                                <div class="small text-muted">
+                                    NIF: {{ document.contact_tax_id }}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Interlocutor -->
+                        {% if document.contact_person_name or document.contact_person %}
+                            <div class="col-12 col-md-6">
+                                <div class="border rounded p-3 h-100">
+
+                                    <div class="text-muted small mb-2">
+                                        <i class="bi bi-person-lines-fill me-1"></i>
+                                        Interlocutor
+                                    </div>
+
+                                    <div class="fw-semibold">
+                                        {% if document.contact_person_name %}
+                                            {{ document.contact_person_name }}
+                                        {% else %}
+                                            {{ document.contact_person.name }}
+                                        {% endif %}
+                                    </div>
+
+                                    {% if document.contact_person_position %}
+                                        <div class="small">
+                                            {{ document.contact_person_position }}
+                                        </div>
+                                    {% elif document.contact_person %}
+                                        {% if document.contact_person.position %}
+                                            <div class="small">
+                                                {{ document.contact_person.position }}
+                                            </div>
+                                        {% endif %}
+                                    {% endif %}
+
+                                    {% if document.contact_person_department %}
+                                        <div class="small text-muted">
+                                            {{ document.contact_person_department }}
+                                        </div>
+                                    {% elif document.contact_person %}
+                                        {% if document.contact_person.department %}
+                                            <div class="small text-muted">
+                                                {{ document.contact_person.department }}
+                                            </div>
+                                        {% endif %}
+                                    {% endif %}
+
+                                    {% if document.contact_person_email %}
+                                        <div class="small mt-2">
+                                            <i class="bi bi-envelope me-1"></i>
+                                            <a href="mailto:{{ document.contact_person_email }}">
+                                                {{ document.contact_person_email }}
+                                            </a>
+                                        </div>
+                                    {% elif document.contact_person %}
+                                        {% if document.contact_person.email %}
+                                            <div class="small mt-2">
+                                                <i class="bi bi-envelope me-1"></i>
+                                                <a href="mailto:{{ document.contact_person.email }}">
+                                                    {{ document.contact_person.email }}
+                                                </a>
+                                            </div>
+                                        {% endif %}
+                                    {% endif %}
+
+                                    {% if document.contact_person_phone %}
+                                        <div class="small">
+                                            <i class="bi bi-telephone me-1"></i>
+                                            {{ document.contact_person_phone }}
+                                        </div>
+                                    {% elif document.contact_person %}
+                                        {% if document.contact_person.phone %}
+                                            <div class="small">
+                                                <i class="bi bi-telephone me-1"></i>
+                                                {{ document.contact_person.phone }}
+                                            </div>
+                                        {% endif %}
+                                    {% endif %}
+
+                                    {% if document.contact_person_mobile %}
+                                        <div class="small">
+                                            <i class="bi bi-phone me-1"></i>
+                                            {{ document.contact_person_mobile }}
+                                        </div>
+                                    {% elif document.contact_person %}
+                                        {% if document.contact_person.mobile %}
+                                            <div class="small">
+                                                <i class="bi bi-phone me-1"></i>
+                                                {{ document.contact_person.mobile }}
+                                            </div>
+                                        {% endif %}
+                                    {% endif %}
+
+                                </div>
+                            </div>
+                        {% endif %}
+
+                        <!-- Fecha -->
+                        <div class="col-6 col-md-3">
+                            <div class="text-muted small">Fecha</div>
+                            <div>{{ document.document_date|date:"d/m/Y" }}</div>
+                        </div>
+
+                        <!-- Vencimiento -->
+                        <div class="col-6 col-md-3">
+                            <div class="text-muted small">Vencimiento</div>
+                            <div>
+                                {% if document.due_date %}
+                                    {{ document.due_date|date:"d/m/Y" }}
+                                {% else %}
+                                    —
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <!-- Referencia externa -->
+                        <div class="col-6 col-md-3">
+                            <div class="text-muted small">Referencia externa</div>
+                            <div>{{ document.external_reference|default:"—" }}</div>
+                        </div>
+
+                        <!-- Forma de pago -->
+                        <div class="col-6 col-md-3">
+                            <div class="text-muted small">Forma de pago</div>
+                            <div>
+                                {{ document.get_payment_method_display|default:document.payment_method|default:"—" }}
+                            </div>
+                        </div>
+
+                        <!-- Plazo de pago -->
+                        <div class="col-6 col-md-3">
+                            <div class="text-muted small">Plazo de pago</div>
+                            <div>{{ document.payment_term_days }} días</div>
+                        </div>
+
+                        <!-- Condición de pago -->
+                        <div class="col-12 col-md-6">
+                            <div class="text-muted small">Condición de pago</div>
+
+                            <div class="fw-semibold">
+                                {% if document.payment_term_name %}
+                                    {{ document.payment_term_name }}
+                                {% else %}
+                                    Sin condición de pago específica
+                                {% endif %}
+                            </div>
+
+                            {% if document.payment_term and document.payment_term.active %}
+                                <div class="small text-muted">
+                                    Condición vinculada
+                                </div>
+                            {% elif document.payment_term_name %}
+                                <div class="small text-muted">
+                                    Nombre histórico conservado
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Dirección -->
+                        <div class="col-12">
+                            <div class="text-muted small">Dirección del cliente</div>
+                            <div>
+                                {{ document.contact_address|default:"—" }}
+                                {% if document.contact_postal_code or document.contact_city %}
+                                    · {{ document.contact_postal_code }}
+                                    {{ document.contact_city }}
+                                {% endif %}
+                                {% if document.contact_province %}
+                                    · {{ document.contact_province }}
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <!-- Observaciones -->
+                        {% if document.notes %}
+                            <div class="col-12">
+                                <div class="text-muted small">Observaciones</div>
+                                <div>{{ document.notes|linebreaksbr }}</div>
+                            </div>
+                        {% endif %}
+
+                        <!-- Documento de origen -->
+                        {% if document.source_document %}
+                            <div class="col-12">
+                                <div class="text-muted small">Documento de origen</div>
+                                <a href="{% url 'sales:detail' document.source_document.pk %}">
+                                    {{ document.source_document.number }}
+                                    — {{ document.source_document.get_document_type_display }}
+                                </a>
+                            </div>
+                        {% endif %}
+
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Estado e importes -->
+        <div class="col-12 col-xl-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white py-3">
+                    <h2 class="h5 mb-0">Estado e importes</h2>
+                </div>
+
+                <div class="card-body">
+
+                    <div class="mb-4">
+                        <div class="text-muted small mb-1">Estado actual</div>
+
+                        {% if document.status == "draft" %}
+                            <span class="badge text-bg-secondary fs-6">Borrador</span>
+                        {% elif document.status == "sent" %}
+                            <span class="badge text-bg-info fs-6">Enviado</span>
+                        {% elif document.status == "confirmed" %}
+                            <span class="badge text-bg-primary fs-6">Confirmado</span>
+                        {% elif document.status == "accepted" %}
+                            <span class="badge text-bg-success fs-6">Aceptado</span>
+                        {% elif document.status == "rejected" %}
+                            <span class="badge text-bg-danger fs-6">Rechazado</span>
+                        {% elif document.status == "delivered" %}
+                            <span class="badge text-bg-success fs-6">Entregado</span>
+                        {% elif document.status == "issued" %}
+                            <span class="badge text-bg-primary fs-6">Emitida</span>
+                        {% elif document.status == "posted" %}
+                            <span class="badge text-bg-dark fs-6">Contabilizado</span>
+                        {% elif document.status == "cancelled" %}
+                            <span class="badge text-bg-danger fs-6">Anulado</span>
+                        {% else %}
+                            <span class="badge text-bg-light fs-6">
+                                {{ document.get_status_display }}
+                            </span>
+                        {% endif %}
+                    </div>
+
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Base imponible</span>
+                        <span>{{ document.net_total|floatformat:2 }} €</span>
+                    </div>
+
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Descuentos</span>
+                        <span>{{ document.discount_total|floatformat:2 }} €</span>
+                    </div>
+
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">IVA</span>
+                        <span>{{ document.tax_total|floatformat:2 }} €</span>
+                    </div>
+
+                    <hr>
+
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="fw-semibold">Total</span>
+                        <span class="fs-4 fw-bold">
+                            {{ document.total|floatformat:2 }} €
+                        </span>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Vencimientos de la factura -->
+    {% if document.document_type == "invoice" and due_dates %}
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h2 class="h5 mb-0">
+                    <i class="bi bi-calendar-check me-1"></i>
+                    Vencimientos
+                </h2>
+            </div>
+
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-3">N.º</th>
+                                <th>Fecha de vencimiento</th>
+                                <th class="text-end">Importe</th>
+                                <th class="text-end">Cobrado</th>
+                                <th class="text-end">Pendiente</th>
+                                <th class="text-center pe-3">Estado</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for due_date in due_dates %}
+                                <tr>
+                                    <td class="ps-3">
+                                        {{ due_date.installment_number }}
+                                    </td>
+
+                                    <td class="text-nowrap">
+                                        {{ due_date.due_date|date:"d/m/Y" }}
+                                    </td>
+
+                                    <td class="text-end">
+                                        {{ due_date.amount|floatformat:2 }} €
+                                    </td>
+
+                                    <td class="text-end">
+                                        {{ due_date.amount_paid|floatformat:2 }} €
+                                    </td>
+
+                                    <td class="text-end fw-semibold">
+                                        {{ due_date.pending_amount|floatformat:2 }} €
+                                    </td>
+
+                                    <td class="text-center pe-3">
+                                        {% if due_date.amount_paid <= 0 %}
+                                            <span class="badge text-bg-warning">
+                                                Pendiente
+                                            </span>
+                                        {% elif due_date.amount_paid >= due_date.amount %}
+                                            <span class="badge text-bg-success">
+                                                Pagado
+                                            </span>
+                                        {% else %}
+                                            <span class="badge text-bg-info">
+                                                Parcial
+                                            </span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Resumen de vencimientos -->
+            <div class="card-footer bg-white">
+                <div class="row g-3">
+
+                    <div class="col-12 col-md-4">
+                        <div class="text-muted small">Total vencimientos</div>
+                        <div class="fs-5 fw-semibold">
+                            {{ due_dates_total|floatformat:2 }} €
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-md-4">
+                        <div class="text-muted small">Total cobrado</div>
+                        <div class="fs-5 fw-semibold text-success">
+                            {{ due_dates_paid_total|floatformat:2 }} €
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-md-4">
+                        <div class="text-muted small">Total pendiente</div>
+                        <div class="fs-5 fw-semibold text-danger">
+                            {{ due_dates_pending_total|floatformat:2 }} €
+                        </div>
+                    </div>
+
+                </div>
+
+                <hr>
+
+                <div class="d-flex flex-wrap gap-3">
+                    <span>
+                        <span class="badge text-bg-warning">
+                            {{ due_dates_pending_count }}
+                        </span>
+                        vencimientos pendientes
+                    </span>
+
+                    <span>
+                        <span class="badge text-bg-info">
+                            {{ due_dates_partial_count }}
+                        </span>
+                        vencimientos parciales
+                    </span>
+
+                    <span>
+                        <span class="badge text-bg-success">
+                            {{ due_dates_paid_count }}
+                        </span>
+                        vencimientos pagados
+                    </span>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+
+    <!-- Cambio excepcional de condición de pago -->
+    {% if can_change_payment_term %}
+        <div class="card border-warning shadow-sm mb-4">
+            <div class="card-header bg-warning bg-opacity-10 py-3">
+                <h2 class="h5 mb-0">
+                    <i class="bi bi-shield-lock me-1"></i>
+                    Modificar condición de pago
+                </h2>
+            </div>
+
+            <div class="card-body">
+                <p class="text-muted">
+                    Esta operación es excepcional y quedará registrada
+                    en el historial de auditoría. La modificación no
+                    recalcula vencimientos existentes.
+                </p>
+
+                <form method="post"
+                      action="{% url 'sales:change_payment_term' document.pk %}">
+                    {% csrf_token %}
+
+                    <div class="row g-3">
+
+                        <div class="col-12 col-lg-5">
+                            <label for="payment-term"
+                                   class="form-label">
+                                Nueva condición de pago
+                            </label>
+
+                            <select name="payment_term"
+                                    id="payment-term"
+                                    class="form-select"
+                                    required>
+                                <option value="">
+                                    Selecciona una condición
+                                </option>
+
+                                {% for term in payment_terms %}
+                                    <option value="{{ term.pk }}"
+                                        {% if document.payment_term_id == term.pk %}
+                                            selected
+                                        {% endif %}>
+                                        {{ term.name }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+
+                            {% if not payment_terms %}
+                                <div class="form-text text-warning">
+                                    No hay condiciones de pago activas
+                                    disponibles para esta empresa.
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="col-12 col-lg-7">
+                            <label for="payment-term-reason"
+                                   class="form-label">
+                                Motivo obligatorio
+                            </label>
+
+                            <textarea name="reason"
+                                      id="payment-term-reason"
+                                      class="form-control"
+                                      rows="2"
+                                      maxlength="2000"
+                                      required
+                                      placeholder="Explica por qué se autoriza este cambio excepcional."></textarea>
+                        </div>
+
+                        <div class="col-12">
+                            <button type="submit"
+                                    class="btn btn-warning"
+                                    {% if not payment_terms %}
+                                        disabled
+                                    {% endif %}
+                                    onclick="return confirm('¿Confirmas el cambio excepcional de condición de pago? Se registrará en la auditoría.');">
+                                <i class="bi bi-check-circle me-1"></i>
+                                Guardar cambio de condición
+                            </button>
+                        </div>
+
+                    </div>
+                </form>
+            </div>
+        </div>
+    {% endif %}
+
+    <!-- Auditoría de condiciones de pago -->
+    {% if payment_term_changes %}
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h2 class="h5 mb-0">
+                    <i class="bi bi-clock-history me-1"></i>
+                    Historial de cambios de condición de pago
+                </h2>
+            </div>
+
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-3">Fecha</th>
+                                <th>Usuario</th>
+                                <th>Condición anterior</th>
+                                <th>Condición nueva</th>
+                                <th>Motivo</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for change in payment_term_changes %}
+                                <tr>
+                                    <td class="ps-3 text-nowrap">
+                                        {{ change.changed_at|date:"d/m/Y H:i" }}
+                                    </td>
+
+                                    <td>
+                                        {{ change.changed_by }}
+                                    </td>
+
+                                    <td>
+                                        {{ change.previous_payment_term_name|default:"Sin condición" }}
+                                    </td>
+
+                                    <td class="fw-semibold">
+                                        {{ change.new_payment_term_name|default:"Sin condición" }}
+                                    </td>
+
+                                    <td>
+                                        {{ change.reason|linebreaksbr }}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+
+    <!-- Líneas -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white py-3">
+            <h2 class="h5 mb-0">Líneas del documento</h2>
+        </div>
+
+        <div class="card-body p-0">
+            {% if lines %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-3">Producto / descripción</th>
+                                <th>Referencia</th>
+                                <th class="text-end">Cantidad</th>
+                                <th>Unidad</th>
+                                <th class="text-end">Precio</th>
+                                <th class="text-end">Dto. %</th>
+                                <th class="text-end">IVA %</th>
+                                <th class="text-end">Base</th>
+                                <th class="text-end">Total</th>
+                                <th class="text-end pe-3">Pendiente</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for line in lines %}
+                                <tr>
+                                    <td class="ps-3">
+                                        <div class="fw-medium">
+                                            {{ line.description }}
+                                        </div>
+                                        {% if line.source_line %}
+                                            <small class="text-muted">
+                                                Origen:
+                                                {{ line.source_line.document.number }}
+                                            </small>
+                                        {% endif %}
+                                    </td>
+
+                                    <td>{{ line.product_sku|default:"—" }}</td>
+
+                                    <td class="text-end">
+                                        {{ line.quantity|floatformat:3 }}
+                                    </td>
+
+                                    <td>{{ line.unit }}</td>
+
+                                    <td class="text-end">
+                                        {{ line.unit_price|floatformat:4 }} €
+                                    </td>
+
+                                    <td class="text-end">
+                                        {{ line.discount_percent|floatformat:2 }}
+                                    </td>
+
+                                    <td class="text-end">
+                                        {{ line.vat_rate|floatformat:2 }}
+                                    </td>
+
+                                    <td class="text-end">
+                                        {{ line.net_total|floatformat:2 }} €
+                                    </td>
+
+                                    <td class="text-end fw-semibold">
+                                        {{ line.line_total|floatformat:2 }} €
+                                    </td>
+
+                                    <td class="text-end pe-3">
+                                        {{ line.pending_quantity|floatformat:3 }}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="text-center text-muted py-4">
+                    Este documento no tiene líneas.
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Cambiar estado -->
+    {% if allowed_statuses %}
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h2 class="h5 mb-0">Cambiar estado</h2>
+            </div>
+
+            <div class="card-body">
+                <p class="text-muted">
+                    Selecciona una operación permitida para el estado actual.
+                </p>
+
+                <div class="d-flex flex-wrap gap-2">
+                    {% for status in allowed_statuses %}
+                        <form method="post"
+                              action="{% url 'sales:change_status' document.pk %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="status" value="{{ status }}">
+
+                            <button type="submit"
+                                    class="btn {% if status == 'cancelled' or status == 'rejected' %}btn-outline-danger{% else %}btn-outline-primary{% endif %}"
+                                    {% if status == "cancelled" %}
+                                        onclick="return confirm('¿Seguro que deseas anular este documento?');"
+                                    {% endif %}>
+                                {% if status == "sent" %}
+                                    Marcar como enviado
+                                {% elif status == "accepted" %}
+                                    Aceptar presupuesto
+                                {% elif status == "confirmed" %}
+                                    Confirmar
+                                {% elif status == "rejected" %}
+                                    Rechazar presupuesto
+                                {% elif status == "delivered" %}
+                                    Marcar como entregado
+                                {% elif status == "issued" %}
+                                    Emitir factura
+                                {% elif status == "cancelled" %}
+                                    Anular documento
+                                {% else %}
+                                    {{ status }}
+                                {% endif %}
+                            </button>
+                        </form>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    {% endif %}
+
+    {% include "sales/_accounting_action.html" %}
+
+    <!-- Conversiones -->
+    {% if can_convert %}
+        <div class="card border-primary shadow-sm mb-4">
+            <div class="card-header bg-primary bg-opacity-10 py-3">
+                <h2 class="h5 mb-0">
+                    Crear documento a partir de {{ document.get_document_type_display|lower }}
+                </h2>
+            </div>
+
+            <div class="card-body">
+                <p class="text-muted">
+                    Puedes realizar conversiones completas o parciales.
+                    Las cantidades que no conviertas seguirán disponibles
+                    para futuras operaciones.
+                </p>
+
+                {% for option in conversion_options %}
+                    <div class="border rounded p-3 mb-3">
+
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                            <div>
+                                <h3 class="h6 mb-1">
+                                    {% if option.target_type == "delivery" %}
+                                        Crear albarán
+                                    {% elif option.target_type == "invoice" and document.document_type == "order" %}
+                                        Crear factura directamente
+                                    {% else %}
+                                        Crear {{ option.target_type_label|lower }}
+                                    {% endif %}
+                                </h3>
+
+                                <div class="small text-muted">
+                                    {% if option.target_type == "delivery" %}
+                                        Unidades pendientes de entregar.
+                                    {% elif option.target_type == "invoice" and document.document_type == "order" %}
+                                        Unidades pendientes de facturar, incluidas las facturadas desde albaranes.
+                                    {% elif option.target_type == "invoice" %}
+                                        Unidades pendientes de facturar desde este albarán.
+                                    {% else %}
+                                        Cantidades pendientes de convertir.
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <span class="badge text-bg-light">
+                                {{ option.target_type_label }}
+                            </span>
+                        </div>
+
+                        <form method="post"
+                              action="{% url 'sales:convert' document.pk %}">
+                            {% csrf_token %}
+
+                            <input type="hidden"
+                                   name="target_type"
+                                   value="{{ option.target_type }}">
+
+                            <div class="row g-3 mb-3">
+                                <div class="col-12 col-md-4 col-lg-3">
+                                    <label for="conversion-date-{{ forloop.counter }}"
+                                           class="form-label">
+                                        Fecha del nuevo documento
+                                    </label>
+
+                                    <input type="date"
+                                           class="form-control"
+                                           id="conversion-date-{{ forloop.counter }}"
+                                           name="document_date"
+                                           value="{{ document.document_date|date:'Y-m-d' }}"
+                                           required>
+                                </div>
+                            </div>
+
+                            <div class="table-responsive mb-3">
+                                <table class="table table-sm table-bordered align-middle">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Descripción</th>
+                                            <th class="text-end">Cantidad original</th>
+                                            <th class="text-end">Pendiente</th>
+                                            <th style="width: 190px;">
+                                                Cantidad a convertir
+                                            </th>
+                                        </tr>
+                                    </thead>
+
+                                    <tbody>
+                                        {% for item in option.lines %}
+                                            <tr>
+                                                <td>{{ item.line.description }}</td>
+
+                                                <td class="text-end">
+                                                    {{ item.line.quantity|floatformat:3 }}
+                                                </td>
+
+                                                <td class="text-end fw-semibold">
+                                                    {{ item.pending_quantity|floatformat:3 }}
+                                                </td>
+
+                                                <td>
+                                                    <input type="number"
+                                                           class="form-control form-control-sm"
+                                                           name="quantity_{{ item.line.pk }}"
+                                                           min="0"
+                                                           max="{{ item.pending_quantity|unlocalize }}"
+                                                           step="0.001"
+                                                           value="{{ item.pending_quantity|unlocalize }}"
+                                                           required>
+                                                </td>
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <button type="submit"
+                                    class="btn {% if option.target_type == 'invoice' %}btn-success{% else %}btn-primary{% endif %}"
+                                    onclick="return confirm('¿Crear {{ option.target_type_label|lower }} con las cantidades indicadas?');">
+                                <i class="bi bi-arrow-right-circle me-1"></i>
+
+                                {% if option.target_type == "delivery" %}
+                                    Crear albarán
+                                {% elif option.target_type == "invoice" and document.document_type == "order" %}
+                                    Crear factura directamente
+                                {% else %}
+                                    Crear {{ option.target_type_label|lower }}
+                                {% endif %}
+                            </button>
+                        </form>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    {% endif %}
+
+    <!-- Documentos derivados -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white py-3">
+            <h2 class="h5 mb-0">Documentos derivados</h2>
+        </div>
+
+        <div class="card-body p-0">
+            {% if derived_documents %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-3">Número</th>
+                                <th>Tipo</th>
+                                <th>Fecha</th>
+                                <th>Estado</th>
+                                <th class="text-end">Total</th>
+                                <th class="text-end pe-3">Acción</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for child in derived_documents %}
+                                <tr>
+                                    <td class="ps-3 fw-semibold">
+                                        {{ child.number }}
+                                    </td>
+                                    <td>{{ child.get_document_type_display }}</td>
+                                    <td>{{ child.document_date|date:"d/m/Y" }}</td>
+                                    <td>{{ child.get_status_display }}</td>
+                                    <td class="text-end">
+                                        {{ child.total|floatformat:2 }} €
+                                    </td>
+                                    <td class="text-end pe-3">
+                                        <a href="{% url 'sales:detail' child.pk %}"
+                                           class="btn btn-sm btn-outline-primary">
+                                            <i class="bi bi-eye"></i>
+                                            Ver
+                                        </a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="text-muted text-center py-4">
+                    Todavía no hay documentos derivados.
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}

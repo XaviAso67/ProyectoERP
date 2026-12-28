@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Panel principal · MiProyecto ERP{% endblock %}
+{% block content %}
+<h1 class="page-title">Panel principal</h1>
+{% if request.current_company %}
+<p class="text-muted">Empresa activa: {{ request.current_company.name }}</p>
+<div class="row g-3">
+  <div class="col-md-4"><div class="metric-card"><span>Compras</span><strong>Gestión de compras</strong></div></div>
+  <div class="col-md-4"><div class="metric-card"><span>Ventas</span><strong>Gestión de ventas</strong></div></div>
+  <div class="col-md-4"><div class="metric-card"><span>Contabilidad</span><strong>Gestión contable</strong></div></div>
+</div>
+{% else %}
+<div class="alert alert-warning">No hay una empresa activa. Selecciona una empresa para continuar.</div>
+<a class="btn btn-primary" href="{% url 'company_list' %}">Seleccionar empresa</a>
+{% endif %}
+{% endblock %}

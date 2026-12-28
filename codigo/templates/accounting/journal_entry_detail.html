@@ -1,0 +1,311 @@
+
+{% extends "base.html" %}
+
+{% block title %}Asiento {{ entry.number }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h1 class="h3 mb-1">Asiento {{ entry.number }}</h1>
+            <p class="text-muted mb-0">{{ company.name }} · Detalle del asiento contable</p>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+
+            {% if is_manual_entry and not entry.posted %}
+
+                {% if can_edit_entry %}
+                    <a href="{% url 'accounting:edit' entry.pk %}"
+                       class="btn btn-primary">
+                        Editar borrador
+                    </a>
+                {% endif %}
+
+                {% if can_post_entry %}
+                    <form method="post"
+                          action="{% url 'accounting:post' entry.pk %}"
+                          onsubmit="return confirm('¿Deseas contabilizar este asiento? Una vez contabilizado no podrá modificarse.');">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-success">
+                            Contabilizar
+                        </button>
+                    </form>
+                {% endif %}
+
+                {% if can_edit_entry %}
+                    <form method="post"
+                          action="{% url 'accounting:delete' entry.pk %}"
+                          onsubmit="return confirm('¿Seguro que deseas eliminar este borrador? Esta operación no se puede deshacer.');">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-outline-danger">
+                            Eliminar borrador
+                        </button>
+                    </form>
+                {% endif %}
+
+            {% endif %}
+
+            <a href="{% url 'accounting:index' %}"
+               class="btn btn-outline-secondary">
+                Volver al listado
+            </a>
+        </div>
+    </div>
+
+    {% if not entry.posted and not is_manual_entry %}
+        <div class="alert alert-info">
+            Este borrador está vinculado a un documento de origen.
+            Su gestión debe realizarse desde el documento correspondiente.
+        </div>
+    {% endif %}
+
+    {% if is_reversal %}
+        <div class="alert alert-warning">
+            Este asiento es una reversión contable.
+            {% if entry.source_id %}
+                <a href="{% url 'accounting:detail' entry.source_id %}"
+                   class="alert-link">
+                    Ver asiento original
+                </a>
+            {% endif %}
+        </div>
+    {% endif %}
+
+    {% if reversal_entry %}
+        <div class="alert alert-success">
+            Este asiento ya ha sido revertido.
+            <a href="{% url 'accounting:detail' reversal_entry.pk %}"
+               class="alert-link">
+                Ver asiento de reversión {{ reversal_entry.number }}
+            </a>
+        </div>
+    {% endif %}
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h2 class="h6 mb-0">Datos del asiento</h2>
+
+            {% if entry.posted %}
+                <span class="badge text-bg-success">Contabilizado</span>
+            {% else %}
+                <span class="badge text-bg-warning">Borrador</span>
+            {% endif %}
+        </div>
+
+        <div class="card-body">
+            <div class="row g-3">
+
+                <div class="col-12 col-md-3">
+                    <div class="text-muted small">Número</div>
+                    <div class="fw-semibold">{{ entry.number }}</div>
+                </div>
+
+                <div class="col-12 col-md-3">
+                    <div class="text-muted small">Fecha</div>
+                    <div>{{ entry.entry_date|date:"d/m/Y" }}</div>
+                </div>
+
+                <div class="col-12 col-md-3">
+                    <div class="text-muted small">Diario</div>
+                    <div>
+                        {% if entry.journal_record %}
+                            {{ entry.journal_record.code }} - {{ entry.journal_record.name }}
+                        {% else %}
+                            {{ entry.journal|default:"—" }}
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="col-12 col-md-3">
+                    <div class="text-muted small">Referencia externa</div>
+                    <div>{{ entry.external_reference|default:"—" }}</div>
+                </div>
+
+                <div class="col-12">
+                    <div class="text-muted small">Descripción</div>
+                    <div>{{ entry.description|default:"—" }}</div>
+                </div>
+
+                {% if entry.source_type %}
+                    <div class="col-12 col-md-3">
+                        <div class="text-muted small">Origen</div>
+                        <div>{{ entry.source_type }}</div>
+                    </div>
+                {% endif %}
+
+                {% if entry.source_id %}
+                    <div class="col-12 col-md-3">
+                        <div class="text-muted small">Identificador de origen</div>
+                        <div>{{ entry.source_id }}</div>
+                    </div>
+                {% endif %}
+
+            </div>
+        </div>
+    </div>
+
+    {% if can_reverse_entry %}
+        <div class="card shadow-sm border-warning mb-4">
+            <div class="card-header">
+                <h2 class="h6 mb-0">Reversión contable</h2>
+            </div>
+
+            <div class="card-body">
+                <p class="text-muted">
+                    Puedes generar un nuevo asiento con los apuntes invertidos.
+                    El asiento original permanecerá contabilizado y no se modificará.
+                </p>
+
+                <form method="post"
+                      action="{% url 'accounting:reverse' entry.pk %}"
+                      onsubmit="return confirm('¿Confirmas la reversión de este asiento? Se creará un nuevo asiento contable y esta operación no se podrá deshacer.');">
+
+                    {% csrf_token %}
+
+                    <div class="row g-3">
+
+                        <div class="col-12 col-md-4">
+                            <label for="reversal_date" class="form-label">
+                                Fecha de reversión
+                            </label>
+
+                            <input type="date"
+                                   name="reversal_date"
+                                   id="reversal_date"
+                                   class="form-control"
+                                   value="{{ entry.entry_date|date:'Y-m-d' }}"
+                                   required>
+                        </div>
+
+                        <div class="col-12 col-md-8">
+                            <label for="reversal_description" class="form-label">
+                                Descripción (opcional)
+                            </label>
+
+                            <input type="text"
+                                   name="description"
+                                   id="reversal_description"
+                                   class="form-control"
+                                   maxlength="255"
+                                   placeholder="Reversión del asiento {{ entry.number }}">
+                        </div>
+
+                        <div class="col-12">
+                            <button type="submit" class="btn btn-outline-warning">
+                                Revertir asiento
+                            </button>
+                        </div>
+
+                    </div>
+                </form>
+            </div>
+        </div>
+    {% endif %}
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-header">
+            <h2 class="h6 mb-0">Apuntes contables</h2>
+        </div>
+
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 130px;">Cuenta</th>
+                            <th>Nombre de cuenta</th>
+                            <th>Concepto</th>
+                            <th class="text-end" style="width: 160px;">Debe</th>
+                            <th class="text-end" style="width: 160px;">Haber</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for line in lines %}
+                            <tr>
+                                <td class="fw-semibold text-nowrap">
+                                    {{ line.account.code }}
+                                </td>
+
+                                <td>{{ line.account.name }}</td>
+
+                                <td>{{ line.description|default:"—" }}</td>
+
+                                <td class="text-end text-nowrap">
+                                    {% if line.debit %}
+                                        {{ line.debit|floatformat:2 }} €
+                                    {% else %}
+                                        —
+                                    {% endif %}
+                                </td>
+
+                                <td class="text-end text-nowrap">
+                                    {% if line.credit %}
+                                        {{ line.credit|floatformat:2 }} €
+                                    {% else %}
+                                        —
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="5" class="text-center text-muted py-4">
+                                    Este asiento no tiene apuntes contables.
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+
+                    <tfoot class="table-light">
+                        <tr class="fw-bold">
+                            <td colspan="3" class="text-end">Totales</td>
+                            <td class="text-end text-nowrap">
+                                {{ entry.total_debit|floatformat:2 }} €
+                            </td>
+                            <td class="text-end text-nowrap">
+                                {{ entry.total_credit|floatformat:2 }} €
+                            </td>
+                        </tr>
+                    </tfoot>
+
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-md-6">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <div class="text-muted small">Total Debe</div>
+                    <div class="fs-4 fw-semibold">
+                        {{ entry.total_debit|floatformat:2 }} €
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-md-6">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <div class="text-muted small">Total Haber</div>
+                    <div class="fs-4 fw-semibold">
+                        {{ entry.total_credit|floatformat:2 }} €
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-end">
+        <a href="{% url 'accounting:index' %}"
+           class="btn btn-outline-secondary">
+            Volver al listado
+        </a>
+    </div>
+
+</div>
+{% endblock %}

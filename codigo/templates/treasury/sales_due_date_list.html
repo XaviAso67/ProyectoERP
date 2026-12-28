@@ -1,0 +1,297 @@
+
+{% extends "base.html" %}
+
+{% block title %}Vencimientos de clientes | MiProyecto ERP{% endblock %}
+
+{% block content %}
+
+<div class="page-heading d-flex flex-wrap justify-content-between align-items-start gap-3">
+    <div>
+        <div class="page-eyebrow">TESORERÍA</div>
+        <h1 class="page-title">Vencimientos de clientes</h1>
+        <p class="page-subtitle">
+            Consulta las facturas pendientes de cobro, sus vencimientos,
+            los importes cobrados y las cantidades pendientes.
+        </p>
+    </div>
+
+    <div class="d-flex gap-2">
+        <a href="{% url 'treasury:sales_payment_list' %}"
+           class="btn btn-outline-primary">
+            <i class="bi bi-cash-stack me-1"></i>
+            Ver cobros
+        </a>
+    </div>
+</div>
+
+<!-- Resumen -->
+<div class="row g-3 mb-4">
+
+    <div class="col-12 col-md-6 col-xl-3">
+        <div class="card border-0 shadow-sm summary-card h-100">
+            <div class="card-body">
+                <div class="text-muted small mb-1">Vencimientos encontrados</div>
+                <div class="fs-3 fw-bold">{{ total_objects }}</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-md-6 col-xl-3">
+        <div class="card border-0 shadow-sm summary-card h-100">
+            <div class="card-body">
+                <div class="text-muted small mb-1">Importe total</div>
+                <div class="fs-3 fw-bold text-nowrap">
+                    {{ total_amount|floatformat:2 }} €
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-md-6 col-xl-3">
+        <div class="card border-0 shadow-sm summary-card h-100">
+            <div class="card-body">
+                <div class="text-muted small mb-1">Importe cobrado</div>
+                <div class="fs-3 fw-bold text-nowrap text-success">
+                    {{ total_paid|floatformat:2 }} €
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-md-6 col-xl-3">
+        <div class="card border-0 shadow-sm summary-card h-100">
+            <div class="card-body">
+                <div class="text-muted small mb-1">Pendiente de cobro</div>
+                <div class="fs-3 fw-bold text-nowrap text-danger">
+                    {{ total_pending|floatformat:2 }} €
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Aviso de vencimientos atrasados -->
+{% if overdue_count %}
+    <div class="alert alert-warning d-flex align-items-center gap-2 mb-4">
+        <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+        <div>
+            Hay <strong>{{ overdue_count }}</strong>
+            vencimiento{{ overdue_count|pluralize }}
+            con fecha pasada y cantidades pendientes de cobro.
+        </div>
+    </div>
+{% endif %}
+
+<!-- Filtros -->
+<div class="card border-0 shadow-sm erp-card mb-4">
+
+    <div class="card-header erp-card-header">
+        <h2 class="h6 mb-0">Buscar y filtrar vencimientos</h2>
+    </div>
+
+    <div class="card-body">
+        <form method="get">
+            <div class="row g-3 align-items-end">
+
+                <div class="col-12 col-md-6">
+                    <label for="id_q" class="form-label">Buscar</label>
+                    <input
+                        type="text"
+                        name="q"
+                        id="id_q"
+                        class="form-control"
+                        value="{{ search }}"
+                        placeholder="Número de factura o cliente"
+                    >
+                </div>
+
+                <div class="col-12 col-md-4">
+                    <label for="id_status" class="form-label">Estado del vencimiento</label>
+                    <select name="status" id="id_status" class="form-select">
+                        <option value="all"
+                            {% if selected_status == "all" %}selected{% endif %}>
+                            Todos
+                        </option>
+
+                        {% for value, label in status_choices %}
+                            <option value="{{ value }}"
+                                {% if selected_status == value %}selected{% endif %}>
+                                {{ label }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-12 col-md-2 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-search me-1"></i>
+                        Filtrar
+                    </button>
+
+                    <a href="{% url 'treasury:sales_due_date_list' %}"
+                       class="btn btn-outline-secondary">
+                        Limpiar
+                    </a>
+                </div>
+
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Listado -->
+<div class="card border-0 shadow-sm erp-card">
+
+    <div class="card-header erp-card-header d-flex justify-content-between align-items-center">
+        <h2 class="h6 mb-0">Listado de vencimientos</h2>
+
+        <span class="text-muted small">
+            {{ total_objects }} resultado{{ total_objects|pluralize }}
+        </span>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle erp-table mb-0">
+
+            <thead>
+                <tr>
+                    <th>Fecha vencimiento</th>
+                    <th>Factura</th>
+                    <th>Cliente</th>
+                    <th class="text-end">Importe</th>
+                    <th class="text-end">Cobrado</th>
+                    <th class="text-end">Pendiente</th>
+                    <th>Estado</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for due_date in due_dates %}
+                    <tr>
+
+                        <td class="text-nowrap">
+                            {{ due_date.due_date|date:"d/m/Y" }}
+                        </td>
+
+                        <td>
+                            <a href="{% url 'sales:detail' document_id=due_date.invoice_id %}"
+                               class="fw-semibold text-decoration-none">
+                                {{ due_date.invoice.number }}
+                            </a>
+                        </td>
+
+                        <td>
+                            <div class="fw-semibold">
+                                {{ due_date.invoice.customer.name }}
+                            </div>
+                            <div class="small text-muted">
+                                {{ due_date.invoice.customer.code }}
+                            </div>
+                        </td>
+
+                        <td class="text-end text-nowrap">
+                            {{ due_date.amount|floatformat:2 }} €
+                        </td>
+
+                        <td class="text-end text-nowrap text-success">
+                            {{ due_date.amount_paid|floatformat:2 }} €
+                        </td>
+
+                        <td class="text-end text-nowrap fw-semibold">
+                            {{ due_date.pending_amount|floatformat:2 }} €
+                        </td>
+
+                        <td>
+                            {% if due_date.pending_amount <= 0 %}
+                                <span class="status-pill status-active">
+                                    Cobrado
+                                </span>
+                            {% elif due_date.amount_paid > 0 %}
+                                <span class="badge text-bg-warning">
+                                    Parcial
+                                </span>
+                            {% else %}
+                                <span class="status-pill status-inactive">
+                                    Pendiente
+                                </span>
+                            {% endif %}
+                        </td>
+
+                    </tr>
+
+                {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center py-5">
+
+                            <div class="mb-2">
+                                <i class="bi bi-calendar-check fs-1 text-muted"></i>
+                            </div>
+
+                            <h3 class="h6">No se han encontrado vencimientos</h3>
+
+                            <p class="text-muted mb-0">
+                                No hay vencimientos que coincidan con los filtros seleccionados.
+                            </p>
+
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+
+        </table>
+    </div>
+
+    <!-- Paginación -->
+    {% if page_obj.has_other_pages %}
+        <div class="card-footer erp-card-footer">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+
+                <div class="small text-muted">
+                    Página {{ page_obj.number }}
+                    de {{ page_obj.paginator.num_pages }}
+                </div>
+
+                <nav aria-label="Paginación de vencimientos">
+                    <ul class="pagination justify-content-end mb-0">
+
+                        {% if page_obj.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link"
+                                   href="?q={{ search|urlencode }}&status={{ selected_status|urlencode }}&page={{ page_obj.previous_page_number }}">
+                                    Anterior
+                                </a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled">
+                                <span class="page-link">Anterior</span>
+                            </li>
+                        {% endif %}
+
+                        <li class="page-item active">
+                            <span class="page-link">{{ page_obj.number }}</span>
+                        </li>
+
+                        {% if page_obj.has_next %}
+                            <li class="page-item">
+                                <a class="page-link"
+                                   href="?q={{ search|urlencode }}&status={{ selected_status|urlencode }}&page={{ page_obj.next_page_number }}">
+                                    Siguiente
+                                </a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled">
+                                <span class="page-link">Siguiente</span>
+                            </li>
+                        {% endif %}
+
+                    </ul>
+                </nav>
+
+            </div>
+        </div>
+    {% endif %}
+
+</div>
+
+{% endblock %}

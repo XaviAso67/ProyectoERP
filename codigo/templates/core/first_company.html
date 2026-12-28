@@ -1,0 +1,87 @@
+
+{% extends "core/installation_base.html" %}
+
+{% block title %}
+Crear primera empresa · MiProyecto ERP
+{% endblock %}
+
+{% block content %}
+
+<div class="installation-card">
+
+    <div class="installation-step">
+        PASO 2 DE 2
+    </div>
+
+    <h2>Registrar primera empresa</h2>
+
+    <p class="installation-description">
+        Introduce los datos de tu empresa. El ERP preparará
+        automáticamente su configuración y contabilidad.
+    </p>
+
+    <form method="post" enctype="multipart/form-data">
+
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+            <div class="alert alert-danger">
+                {{ form.non_field_errors }}
+            </div>
+        {% endif %}
+
+        <div class="row">
+
+            {% for field in form %}
+
+                <div class="col-md-6 installation-field">
+
+                    {{ field.label_tag }}
+
+                    {{ field }}
+
+                    {% if field.help_text %}
+                        <small class="helptext">
+                            {{ field.help_text }}
+                        </small>
+                    {% endif %}
+
+                    {% for error in field.errors %}
+                        <div class="text-danger small">
+                            {{ error }}
+                        </div>
+                    {% endfor %}
+
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+        <div class="alert alert-info mt-3">
+
+            <strong>Preparación automática de la empresa</strong>
+
+            <ul class="mb-0 mt-2">
+                <li>Asignación del plan contable español.</li>
+                <li>Copia de las cuentas contables.</li>
+                <li>Creación de los diarios contables.</li>
+                <li>Creación de las secuencias.</li>
+                <li>Configuración inicial de la empresa.</li>
+                <li>Asignación del administrador.</li>
+            </ul>
+
+        </div>
+
+        <button
+            type="submit"
+            class="btn btn-primary btn-lg w-100 mt-3"
+        >
+            Crear empresa y finalizar instalación
+        </button>
+
+    </form>
+
+</div>
+
+{% endblock %}

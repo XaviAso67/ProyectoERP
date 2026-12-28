@@ -1,0 +1,286 @@
+
+{% extends "base.html" %}
+
+{% block title %}Pagos a proveedores | MiProyecto ERP{% endblock %}
+
+{% block content %}
+
+<div class="page-heading d-flex flex-wrap justify-content-between align-items-start gap-3">
+    <div>
+        <div class="page-eyebrow">TESORERÍA</div>
+        <h1 class="page-title">Pagos a proveedores</h1>
+        <p class="page-subtitle">
+            Consulta los pagos realizados, sus asignaciones a facturas
+            y los anticipos pendientes de aplicar.
+        </p>
+    </div>
+
+    {% if can_create %}
+        <a href="{% url 'treasury:purchase_payment_create' %}"
+           class="btn btn-primary">
+            <i class="bi bi-plus-lg me-1"></i>
+            Nuevo pago
+        </a>
+    {% endif %}
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-12 col-md-6 col-xl-3">
+        <div class="card border-0 shadow-sm summary-card h-100">
+            <div class="card-body">
+                <div class="text-muted small mb-1">Pagos encontrados</div>
+                <div class="fs-3 fw-bold">{{ total_objects }}</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-md-6 col-xl-3">
+        <div class="card border-0 shadow-sm summary-card h-100">
+            <div class="card-body">
+                <div class="text-muted small mb-1">Importe total</div>
+                <div class="fs-3 fw-bold text-nowrap">{{ total_amount|floatformat:2 }} €</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-md-6 col-xl-3">
+        <div class="card border-0 shadow-sm summary-card h-100">
+            <div class="card-body">
+                <div class="text-muted small mb-1">Importe asignado</div>
+                <div class="fs-3 fw-bold text-nowrap">{{ total_allocated|floatformat:2 }} €</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-md-6 col-xl-3">
+        <div class="card border-0 shadow-sm summary-card h-100">
+            <div class="card-body">
+                <div class="text-muted small mb-1">Anticipos disponibles</div>
+                <div class="fs-3 fw-bold text-nowrap">{{ total_advances|floatformat:2 }} €</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm erp-card mb-4">
+    <div class="card-header erp-card-header">
+        <h2 class="h6 mb-0">Buscar y filtrar pagos</h2>
+    </div>
+
+    <div class="card-body">
+        <form method="get">
+            <div class="row g-3 align-items-end">
+                <div class="col-12 col-md-6">
+                    <label for="id_q" class="form-label">Buscar</label>
+                    <input type="text"
+                           name="q"
+                           id="id_q"
+                           class="form-control"
+                           value="{{ search }}"
+                           placeholder="Número, proveedor o referencia">
+                </div>
+
+                <div class="col-12 col-md-3">
+                    <label for="id_status" class="form-label">Estado</label>
+                    <select name="status" id="id_status" class="form-select">
+                        <option value="all" {% if selected_status == "all" %}selected{% endif %}>Todos</option>
+                        {% for value, label in status_choices %}
+                            <option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>
+                                {{ label }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-12 col-md-3">
+                    <label for="id_method" class="form-label">Forma de pago</label>
+                    <select name="method" id="id_method" class="form-select">
+                        <option value="all" {% if selected_method == "all" %}selected{% endif %}>Todas</option>
+                        {% for value, label in payment_method_choices %}
+                            <option value="{{ value }}" {% if selected_method == value %}selected{% endif %}>
+                                {{ label }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-12 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-search me-1"></i>Filtrar
+                    </button>
+                    <a href="{% url 'treasury:purchase_payment_list' %}"
+                       class="btn btn-outline-secondary">Limpiar</a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm erp-card">
+    <div class="card-header erp-card-header d-flex justify-content-between align-items-center">
+        <h2 class="h6 mb-0">Listado de pagos</h2>
+        <span class="text-muted small">
+            {{ total_objects }} resultado{{ total_objects|pluralize }}
+        </span>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle erp-table mb-0">
+            <thead>
+                <tr>
+                    <th>Número</th>
+                    <th>Fecha</th>
+                    <th>Proveedor</th>
+                    <th>Forma de pago</th>
+                    <th>Referencia / cuenta</th>
+                    <th class="text-end">Importe</th>
+                    <th class="text-end">Asignado</th>
+                    <th class="text-end">Pendiente</th>
+                    <th>Estado</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for payment in payments %}
+                    <tr>
+                        {# 1. Número #}
+                        <td class="text-nowrap">
+                            <a href="{% url 'treasury:purchase_payment_detail' payment_id=payment.pk %}"
+                               class="fw-semibold text-decoration-none">
+                                {{ payment.number }}
+                            </a>
+                        </td>
+
+                        {# 2. Fecha #}
+                        <td class="text-nowrap">
+                            {{ payment.payment_date|date:"d/m/Y" }}
+                        </td>
+
+                        {# 3. Proveedor: solamente el nombre #}
+                        <td>
+                            <div class="fw-semibold">{{ payment.supplier.name }}</div>
+                            {% if payment.supplier.code %}
+                                <div class="small text-muted">{{ payment.supplier.code }}</div>
+                            {% endif %}
+                        </td>
+
+                        {# 4. Forma de pago #}
+                        <td class="text-nowrap">
+                            {{ payment.get_payment_method_display }}
+                        </td>
+
+                        {# 5. Referencia / cuenta #}
+                        <td>
+                            {% if payment.reference %}
+                                <div>{{ payment.reference }}</div>
+                            {% endif %}
+
+                            {% if payment.bank_account %}
+                                <div class="small text-muted">
+                                    {{ payment.bank_account.name }}
+                                </div>
+                            {% elif payment.cash_register %}
+                                <div class="small text-muted">
+                                    {{ payment.cash_register.name }}
+                                </div>
+                            {% elif not payment.reference %}
+                                <span class="text-muted">—</span>
+                            {% endif %}
+                        </td>
+
+                        {# 6. Importe #}
+                        <td class="text-end text-nowrap">
+                            {{ payment.amount|floatformat:2 }} €
+                        </td>
+
+                        {# 7. Asignado #}
+                        <td class="text-end text-nowrap">
+                            {{ payment.allocated_amount|floatformat:2 }} €
+                        </td>
+
+                        {# 8. Pendiente #}
+                        <td class="text-end text-nowrap">
+                            {{ payment.unallocated_amount|floatformat:2 }} €
+                        </td>
+
+                        {# 9. Estado #}
+                        <td class="text-nowrap">
+                            {% if payment.status == "draft" %}
+                                <span class="status-pill status-inactive">Borrador</span>
+                            {% elif payment.status == "posted" %}
+                                <span class="status-pill status-active">Contabilizado</span>
+                            {% elif payment.status == "cancelled" %}
+                                <span class="badge text-bg-secondary">Anulado</span>
+                            {% endif %}
+
+                            {% if payment.status == "posted" and payment.unallocated_amount > 0 %}
+                                <div class="small text-muted mt-1">
+                                    Anticipo disponible
+                                </div>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="9" class="text-center py-5">
+                            <i class="bi bi-cash-stack fs-1 text-muted"></i>
+                            <h3 class="h6 mt-2">No se han encontrado pagos</h3>
+                            <p class="text-muted mb-0">
+                                No hay pagos que coincidan con los filtros seleccionados.
+                            </p>
+
+                            {% if can_create %}
+                                <a href="{% url 'treasury:purchase_payment_create' %}"
+                                   class="btn btn-primary mt-3">
+                                    <i class="bi bi-plus-lg me-1"></i>Crear primer pago
+                                </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if page_obj.has_other_pages %}
+        <div class="card-footer erp-card-footer">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <div class="small text-muted">
+                    Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}
+                </div>
+
+                <nav aria-label="Paginación de pagos">
+                    <ul class="pagination justify-content-end mb-0">
+                        {% if page_obj.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link"
+                                   href="?q={{ search|urlencode }}&status={{ selected_status|urlencode }}&method={{ selected_method|urlencode }}&page={{ page_obj.previous_page_number }}">Anterior</a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled">
+                                <span class="page-link">Anterior</span>
+                            </li>
+                        {% endif %}
+
+                        <li class="page-item active">
+                            <span class="page-link">{{ page_obj.number }}</span>
+                        </li>
+
+                        {% if page_obj.has_next %}
+                            <li class="page-item">
+                                <a class="page-link"
+                                   href="?q={{ search|urlencode }}&status={{ selected_status|urlencode }}&method={{ selected_method|urlencode }}&page={{ page_obj.next_page_number }}">Siguiente</a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled">
+                                <span class="page-link">Siguiente</span>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    {% endif %}
+</div>
+
+{% endblock %}

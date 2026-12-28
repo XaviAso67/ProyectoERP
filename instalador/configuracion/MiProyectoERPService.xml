@@ -1,0 +1,28 @@
+<service>
+  <id>MiProyectoERP</id>
+  <name>MiProyecto ERP</name>
+  <description>Servidor de aplicaciones de MiProyecto ERP</description>
+
+  <executable>%ERP_PYTHON%</executable>
+  <arguments>run_server.py</arguments>
+  <workingdirectory>%ERP_APP_DIR%</workingdirectory>
+
+  <env name="ERP_ENV_FILE" value="%ERP_ENV_FILE%" />
+  <env name="ERP_DATA_DIR" value="%ERP_DATA_DIR%" />
+  <env name="ERP_SERVER_HOST" value="%ERP_SERVER_HOST%" />
+  <env name="ERP_SERVER_PORT" value="%ERP_SERVER_PORT%" />
+  <env name="ERP_SERVER_THREADS" value="8" />
+
+  <startmode>Manual</startmode>
+
+  <logpath>%ERP_LOG_DIR%</logpath>
+  <log mode="roll">
+    <sizeThreshold>10240</sizeThreshold>
+    <keepFiles>10</keepFiles>
+  </log>
+
+  <onfailure action="restart" delay="10 sec" />
+  <resetfailure>1 hour</resetfailure>
+
+  <stoptimeout>60 sec</stoptimeout>
+</service>

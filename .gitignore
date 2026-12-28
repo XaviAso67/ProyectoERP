@@ -1,0 +1,41 @@
+﻿# Entornos y archivos temporales
+**/.venv/
+**/__pycache__/
+**/*.py[cod]
+**/.pytest_cache/
+lfs/
+
+# Secretos y configuraciones privadas
+**/.env
+**/.env.*
+!**/.env.example
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/*.ppk
+**/*.jks
+
+# Datos físicos de bases de datos
+**/ibdata*
+**/ib_logfile*
+**/undo_*
+**/*.ibd
+**/*.frm
+**/*.myd
+**/*.myi
+**/*.sqlite
+**/*.sqlite3
+**/*.db
+
+# Registros
+**/*.log
+**/*.err
+
+# Archivos superiores a 50 MB detectados
+/mysql/mysql-8.4.13.1-winx64/bin/mysqld.pdb
+/instalador/recursos/mysql-8.4.13.1-winx64.zip
+/pruebas/MariaDB114_Instalacion/ib_logfile0
+/instalador/recursos/mariadb-11.4.14-winx64.zip
+/mysql/mysql-8.4.13.1-winx64/lib/mysqlclient.lib
+/instalador/payload/mariadb/mariadb-11.4.14-winx64/bin/server.pdb

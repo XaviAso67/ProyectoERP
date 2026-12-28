@@ -1,0 +1,966 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+    {% if is_edit %}Editar plantilla{% else %}Nueva plantilla{% endif %}
+{% endblock %}
+
+{% block content %}
+<style>
+    .template-editor-layout {
+        display: grid;
+        grid-template-columns: minmax(320px, .9fr) minmax(420px, 1.1fr);
+        gap: 1.25rem;
+        align-items: start;
+    }
+
+    .template-settings,
+    .template-preview-column {
+        min-width: 0;
+    }
+
+    .template-preview-column {
+        position: sticky;
+        top: 1rem;
+    }
+
+    .template-paper-wrapper {
+        overflow: hidden;
+        padding: 16px;
+        background: #e9ecef;
+        border-radius: .5rem;
+        min-height: 350px;
+        display: flex;
+        justify-content: center;
+        align-items: flex-start;
+        box-sizing: border-box;
+    }
+    
+    .template-paper {
+        background: #fff;
+        color: #252525;
+        box-shadow: 0 2px 12px rgba(0,0,0,.15);
+        box-sizing: border-box;
+        width: 210mm;
+        min-height: 297mm;
+        padding: 32mm 15mm 20mm;
+        flex-shrink: 0;
+        transform-origin: top center;
+        display: flex;
+        flex-direction: column;
+        font-family: Arial, Helvetica, sans-serif;
+        font-size: 9pt;
+        line-height: 1.4;
+    }
+
+    .preview-company-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 1rem;
+        padding-bottom: 12px;
+        border-bottom: 1px solid #b8b8b8;
+        margin-bottom: 24px;
+    }
+
+    .preview-logo {
+        width: 75px;
+        height: 45px;
+        border: 1px dashed #aaa;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #777;
+        font-size: 8pt;
+        flex-shrink: 0;
+    }
+
+    .preview-company-name {
+        font-weight: bold;
+        font-size: 10pt;
+    }
+
+    .preview-company-details {
+        margin-top: 4px;
+        font-size: 8pt;
+    }
+
+    .preview-document-title {
+        margin: 0 0 18px;
+        font-weight: bold;
+        line-height: 1.2;
+    }
+
+    .preview-document-data {
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        margin-bottom: 22px;
+    }
+
+    .preview-section-label {
+        font-weight: bold;
+        margin-bottom: 5px;
+    }
+
+    .preview-products {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 12px;
+        font-size: inherit;
+    }
+
+    .preview-products th,
+    .preview-products td {
+        padding: 7px 6px;
+        text-align: left;
+        border: 1px solid #b8b8b8;
+        vertical-align: middle;
+    }
+
+    .preview-products th:last-child,
+    .preview-products td:last-child {
+        text-align: right;
+    }
+
+    .preview-products th:nth-child(2),
+    .preview-products td:nth-child(2) {
+        text-align: center;
+    }
+
+    .preview-products th {
+        font-weight: bold;
+    }
+
+    .preview-empty-lines {
+        flex: 1;
+        min-height: 45px;
+        border-bottom: 1px solid #ddd;
+        margin-bottom: 14px;
+    }
+
+    .preview-totals {
+        width: 55%;
+        margin-left: auto;
+        flex-shrink: 0;
+    }
+
+    .preview-total-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 5px 0;
+        gap: 1rem;
+    }
+
+    .preview-total-final {
+        border-top: 1px solid #b8b8b8;
+        margin-top: 6px;
+        padding-top: 9px;
+        font-size: 1.15em;
+        font-weight: bold;
+    }
+
+    .preview-footer {
+        border-top: 1px solid #b8b8b8;
+        margin-top: 20px;
+        padding-top: 9px;
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        flex-shrink: 0;
+        font-size: 8pt;
+    }
+
+    @media (max-width: 1100px) {
+        .template-editor-layout {
+            grid-template-columns: 1fr;
+        }
+
+        .template-preview-column {
+            position: static;
+        }
+    }
+
+    @media (max-width: 600px) {
+        .template-paper-wrapper {
+            justify-content: flex-start;
+        }
+    }
+</style>
+
+<div class="container-fluid py-3">
+
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <div>
+            <h1 class="h3 mb-1">
+                {% if is_edit %}Editar plantilla{% else %}Nueva plantilla{% endif %}
+            </h1>
+            <p class="text-muted mb-0">
+                Configuración de impresión de {{ company.name }}
+            </p>
+        </div>
+
+        <a href="{% url 'documents:template_list' %}"
+           class="btn btn-outline-secondary">
+            Volver a plantillas
+        </a>
+    </div>
+
+    {% if errors %}
+        <div class="alert alert-danger">
+            <strong>No se ha podido guardar la plantilla.</strong>
+            <ul class="mb-0 mt-2">
+                {% for error in errors %}
+                    <li>{{ error }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+
+    <form method="post" id="template-form">
+        {% csrf_token %}
+
+        <div class="template-editor-layout">
+
+            <!-- CONFIGURACIÓN -->
+            <div class="template-settings">
+
+                <div class="card mb-3">
+                    <div class="card-header">
+                        <strong>Datos de la plantilla</strong>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label for="id_name" class="form-label">Nombre</label>
+                            <input type="text" class="form-control"
+                                   id="id_name" name="name"
+                                   maxlength="120" required
+                                   value="{{ form_data.name }}">
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="id_document_type" class="form-label">
+                                Tipo de documento
+                            </label>
+                            <select class="form-select"
+                                    id="id_document_type"
+                                    name="document_type">
+                                {% for value, label in document_types %}
+                                    <option value="{{ value }}"
+                                        {% if form_data.document_type == value %}selected{% endif %}>
+                                        {{ label }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                            <div class="form-text">
+                                Una plantilla general puede utilizarse para todos los documentos.
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="id_description" class="form-label">
+                                Descripción
+                            </label>
+                            <textarea class="form-control"
+                                      id="id_description"
+                                      name="description"
+                                      rows="2">{{ form_data.description }}</textarea>
+                        </div>
+
+                        <div>
+                            <label for="id_footer_text" class="form-label">
+                                Texto del pie de página
+                            </label>
+                            <textarea class="form-control"
+                                      id="id_footer_text"
+                                      name="footer_text"
+                                      rows="2">{{ form_data.footer_text }}</textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mb-3">
+                    <div class="card-header"><strong>Formato de página</strong></div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="page-size" class="form-label">Tamaño del papel</label>
+                                <select id="page-size" class="form-select">
+                                    <option value="A4">A4</option>
+                                    <option value="A3">A3</option>
+                                    <option value="LETTER">Carta (Letter)</option>
+                                    <option value="LEGAL">Legal</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="page-orientation" class="form-label">Orientación</label>
+                                <select id="page-orientation" class="form-select">
+                                    <option value="portrait">Vertical</option>
+                                    <option value="landscape">Horizontal</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <hr>
+                        <h6>Márgenes de página (mm)</h6>
+
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <label for="margin-top" class="form-label">Superior</label>
+                                <input type="number" min="0" max="100"
+                                       id="margin-top" class="form-control">
+                            </div>
+                            <div class="col-6">
+                                <label for="margin-bottom" class="form-label">Inferior</label>
+                                <input type="number" min="0" max="100"
+                                       id="margin-bottom" class="form-control">
+                            </div>
+                            <div class="col-6">
+                                <label for="margin-left" class="form-label">Izquierdo</label>
+                                <input type="number" min="0" max="100"
+                                       id="margin-left" class="form-control">
+                            </div>
+                            <div class="col-6">
+                                <label for="margin-right" class="form-label">Derecho</label>
+                                <input type="number" min="0" max="100"
+                                       id="margin-right" class="form-control">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mb-3">
+                    <div class="card-header"><strong>Colores de la plantilla</strong></div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-6">
+                                <label for="color-primary" class="form-label">Color principal</label>
+                                <input type="color" id="color-primary"
+                                       class="form-control form-control-color w-100">
+                            </div>
+                            <div class="col-6">
+                                <label for="color-secondary" class="form-label">Fondo secundario</label>
+                                <input type="color" id="color-secondary"
+                                       class="form-control form-control-color w-100">
+                            </div>
+                            <div class="col-6">
+                                <label for="color-text" class="form-label">Texto</label>
+                                <input type="color" id="color-text"
+                                       class="form-control form-control-color w-100">
+                            </div>
+                            <div class="col-6">
+                                <label for="color-muted" class="form-label">Texto secundario</label>
+                                <input type="color" id="color-muted"
+                                       class="form-control form-control-color w-100">
+                            </div>
+                            <div class="col-6">
+                                <label for="color-border" class="form-label">Bordes y líneas</label>
+                                <input type="color" id="color-border"
+                                       class="form-control form-control-color w-100">
+                            </div>
+                            <div class="col-6">
+                                <label for="color-table-header" class="form-label">
+                                    Fondo de cabecera de tabla
+                                </label>
+                                <input type="color" id="color-table-header"
+                                       class="form-control form-control-color w-100">
+                            </div>
+                            <div class="col-6">
+                                <label for="color-table-header-text" class="form-label">
+                                    Texto de cabecera de tabla
+                                </label>
+                                <input type="color" id="color-table-header-text"
+                                       class="form-control form-control-color w-100">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mb-3">
+                    <div class="card-header"><strong>Tipografía</strong></div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label for="font-family" class="form-label">Tipo de letra</label>
+                            <select id="font-family" class="form-select">
+                                <option value="Helvetica">Helvetica</option>
+                                <option value="Times-Roman">Times New Roman</option>
+                                <option value="Courier">Courier</option>
+                            </select>
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-6">
+                                <label for="font-size" class="form-label">Tamaño del texto</label>
+                                <input type="number" id="font-size"
+                                       class="form-control" min="6" max="30" step="0.5">
+                            </div>
+                            <div class="col-6">
+                                <label for="title-size" class="form-label">Tamaño de títulos</label>
+                                <input type="number" id="title-size"
+                                       class="form-control" min="8" max="40" step="0.5">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mb-3">
+                    <div class="card-header"><strong>Logotipo y cabecera</strong></div>
+                    <div class="card-body">
+                        <div class="form-check mb-3">
+                            <input type="checkbox" class="form-check-input" id="logo-show">
+                            <label class="form-check-label" for="logo-show">Mostrar logotipo</label>
+                        </div>
+                        <div class="mb-3">
+                            <label for="logo-position" class="form-label">Posición del logotipo</label>
+                            <select id="logo-position" class="form-select">
+                                <option value="left">Izquierda</option>
+                                <option value="right">Derecha</option>
+                            </select>
+                        </div>
+                        <div class="form-check">
+                            <input type="checkbox" class="form-check-input" id="header-show">
+                            <label class="form-check-label" for="header-show">
+                                Mostrar cabecera de empresa
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mb-3">
+                    <div class="card-header"><strong>Pie de página</strong></div>
+                    <div class="card-body">
+                        <div class="form-check mb-2">
+                            <input type="checkbox" class="form-check-input" id="footer-show">
+                            <label class="form-check-label" for="footer-show">
+                                Mostrar pie de página
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input type="checkbox" class="form-check-input"
+                                   id="footer-page-number">
+                            <label class="form-check-label" for="footer-page-number">
+                                Mostrar número de página
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mb-3">
+                    <div class="card-header"><strong>Tabla de productos</strong></div>
+                    <div class="card-body">
+                        <div class="form-check mb-2">
+                            <input type="checkbox" class="form-check-input"
+                                   id="table-borders">
+                            <label class="form-check-label" for="table-borders">
+                                Mostrar bordes de la tabla
+                            </label>
+                        </div>
+                        <div class="form-check mb-2">
+                            <input type="checkbox" class="form-check-input"
+                                   id="table-alternate">
+                            <label class="form-check-label" for="table-alternate">
+                                Alternar color de filas
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input type="checkbox" class="form-check-input"
+                                   id="table-fill">
+                            <label class="form-check-label" for="table-fill">
+                                Rellenar espacio disponible
+                            </label>
+                            <div class="form-text">
+                                La previsualización simula el espacio libre.
+                                La aplicación definitiva en PDF requiere el ajuste de maquetación.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {% if not is_edit %}
+                    <div class="card mb-3">
+                        <div class="card-header"><strong>Opciones iniciales</strong></div>
+                        <div class="card-body">
+                            <div class="form-check mb-2">
+                                <input type="checkbox" class="form-check-input"
+                                       id="id_active" name="active" value="1" checked>
+                                <label class="form-check-label" for="id_active">
+                                    Plantilla activa
+                                </label>
+                            </div>
+                            <div class="form-check">
+                                <input type="checkbox" class="form-check-input"
+                                       id="id_is_default" name="is_default" value="1">
+                                <label class="form-check-label" for="id_is_default">
+                                    Establecer como plantilla predeterminada
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                {% endif %}
+
+            </div>
+
+            <!-- VISTA PREVIA -->
+            <div class="template-preview-column">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <strong>Vista previa en directo</strong>
+                        <span class="badge bg-success">Sin guardar</span>
+                    </div>
+                    <div class="card-body p-2">
+                        <div id="template-preview-wrapper" class="template-paper-wrapper">
+                            <div id="template-preview" class="template-paper">
+
+                                <div id="preview-header" class="preview-company-header">
+                                    <div id="preview-logo" class="preview-logo">LOGOTIPO</div>
+                                    <div class="text-end">
+                                        <div id="preview-company" class="preview-company-name">
+                                            {{ company.name }}
+                                        </div>
+                                        <div class="preview-company-details">
+                                            Datos de la empresa
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <h2 id="preview-title" class="preview-document-title">
+                                    FACTURA DE EJEMPLO
+                                </h2>
+
+                                <div class="preview-document-data">
+                                    <div>
+                                        <div class="preview-section-label">Cliente</div>
+                                        <div>Cliente de ejemplo</div>
+                                        <div>NIF: 00000000X</div>
+                                    </div>
+                                    <div>
+                                        <div><strong>Número:</strong> FAC-000001</div>
+                                        <div><strong>Fecha:</strong> 16/12/2026</div>
+                                        <div><strong>Vencimiento:</strong> 31/12/2026</div>
+                                    </div>
+                                </div>
+
+                                <div class="preview-section-label">Detalle del documento</div>
+
+                                <table id="preview-table" class="preview-products">
+                                    <thead>
+                                        <tr>
+                                            <th>Descripción</th>
+                                            <th>Cantidad</th>
+                                            <th>Precio</th>
+                                            <th>Total</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>Producto de ejemplo</td>
+                                            <td>1</td>
+                                            <td>100,00 €</td>
+                                            <td>100,00 €</td>
+                                        </tr>
+                                        <tr>
+                                            <td>Segundo producto</td>
+                                            <td>2</td>
+                                            <td>25,00 €</td>
+                                            <td>50,00 €</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+
+                                <div id="preview-empty-lines" class="preview-empty-lines"></div>
+
+                                <div id="preview-totals" class="preview-totals">
+                                    <div class="preview-total-row">
+                                        <span>Base imponible</span>
+                                        <strong>150,00 €</strong>
+                                    </div>
+                                    <div class="preview-total-row">
+                                        <span>Descuentos</span>
+                                        <strong>0,00 €</strong>
+                                    </div>
+                                    <div class="preview-total-row">
+                                        <span>IVA</span>
+                                        <strong>31,50 €</strong>
+                                    </div>
+                                    <div class="preview-total-row preview-total-final">
+                                        <span>TOTAL</span>
+                                        <strong>181,50 €</strong>
+                                    </div>
+                                </div>
+
+                                <div id="preview-footer" class="preview-footer">
+                                    <span id="preview-footer-text">Documento de ejemplo</span>
+                                    <span id="preview-page-number">Página 1</span>
+                                </div>
+
+                            </div>
+                        </div>
+
+                        <p class="text-muted small mt-2 mb-0">
+                            Vista previa orientativa. El PDF final puede variar según
+                            el contenido real y la paginación.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <textarea id="configuration-data"
+                  name="configuration"
+                  hidden>{{ form_data.configuration }}</textarea>
+
+        <div class="d-flex justify-content-end gap-2 my-4">
+            <a href="{% url 'documents:template_list' %}"
+               class="btn btn-outline-secondary">
+                Cancelar
+            </a>
+            <button type="submit" class="btn btn-primary">
+                {% if is_edit %}Guardar cambios{% else %}Crear plantilla{% endif %}
+            </button>
+        </div>
+
+    </form>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const form = document.getElementById("template-form");
+    const configurationField = document.getElementById("configuration-data");
+    const paper = document.getElementById("template-preview");
+    const wrapper = document.getElementById("template-preview-wrapper");
+
+    const defaultConfiguration = {
+        version: 1,
+        page: {
+            size: "A4",
+            orientation: "portrait",
+            margins: { top: 32, right: 15, bottom: 20, left: 15 }
+        },
+        colors: {
+            primary: "#263F58",
+            secondary: "#F5F7F9",
+            text: "#252525",
+            muted: "#666666",
+            border: "#B8B8B8",
+            table_header: "#263F58",
+            table_header_text: "#FFFFFF"
+        },
+        typography: {
+            family: "Helvetica",
+            size: 9,
+            title_size: 18
+        },
+        logo: { show: true, position: "left" },
+        header: { show: true },
+        footer: { show: true, show_page_number: true },
+        table: {
+            show_borders: true,
+            alternate_rows: true,
+            fill_available_space: true
+        }
+    };
+
+    function clone(value) {
+        return JSON.parse(JSON.stringify(value));
+    }
+
+    function mergeConfiguration(original, defaults) {
+        const result = clone(defaults);
+
+        if (!original || typeof original !== "object" || Array.isArray(original)) {
+            return result;
+        }
+
+        for (const section of Object.keys(defaults)) {
+            if (
+                original[section] &&
+                typeof original[section] === "object" &&
+                !Array.isArray(original[section])
+            ) {
+                result[section] = {
+                    ...result[section],
+                    ...original[section]
+                };
+            } else if (original[section] !== undefined) {
+                result[section] = original[section];
+            }
+        }
+
+        result.page.margins = {
+            ...defaults.page.margins,
+            ...(original.page?.margins || {})
+        };
+
+        return result;
+    }
+
+    let configuration;
+
+    try {
+        configuration = mergeConfiguration(
+            JSON.parse(configurationField.value || "{}"),
+            defaultConfiguration
+        );
+    } catch (error) {
+        configuration = clone(defaultConfiguration);
+    }
+
+    function setValue(id, value) {
+        const element = document.getElementById(id);
+        if (!element) return;
+
+        if (element.type === "checkbox") {
+            element.checked = Boolean(value);
+        } else {
+            element.value = value;
+        }
+    }
+
+    function getValue(id) {
+        const element = document.getElementById(id);
+        if (!element) return null;
+
+        if (element.type === "checkbox") return element.checked;
+        return element.value;
+    }
+
+    function updatePaperSize() {
+        const sizes = {
+            A4: [210, 297],
+            A3: [297, 420],
+            LETTER: [215.9, 279.4],
+            LEGAL: [215.9, 355.6]
+        };
+
+        const dimensions = sizes[configuration.page.size] || sizes.A4;
+
+        let widthMM = dimensions[0];
+        let heightMM = dimensions[1];
+
+        if (configuration.page.orientation === "landscape") {
+            [widthMM, heightMM] = [heightMM, widthMM];
+        }
+
+        paper.style.width = widthMM + "mm";
+        paper.style.minHeight = heightMM + "mm";
+
+        const margins = configuration.page.margins;
+
+        paper.style.paddingTop = margins.top + "mm";
+        paper.style.paddingBottom = margins.bottom + "mm";
+        paper.style.paddingLeft = margins.left + "mm";
+        paper.style.paddingRight = margins.right + "mm";
+
+        // Convertimos las dimensiones físicas de mm a píxeles CSS.
+        const pixelsPerMM = 96 / 25.4;
+        const paperWidthPX = widthMM * pixelsPerMM;
+        const paperHeightPX = heightMM * pixelsPerMM;
+
+        const availableWidth = Math.max(100, wrapper.clientWidth - 32);
+        const scale = Math.min(1, availableWidth / paperWidthPX);
+
+        paper.style.transform = "scale(" + scale + ")";
+
+        // El transform visual no modifica el espacio ocupado por el elemento.
+        // Ajustamos el contenedor para evitar un hueco excesivo.
+        wrapper.style.height =
+            (paperHeightPX * scale + 32) + "px";
+    }
+
+    function updatePreview() {
+        const colors = configuration.colors;
+        const typography = configuration.typography;
+
+        paper.style.color = colors.text;
+        paper.style.fontFamily =
+            typography.family === "Times-Roman"
+                ? '"Times New Roman", Times, serif'
+                : typography.family === "Courier"
+                    ? '"Courier New", monospace'
+                    : 'Arial, Helvetica, sans-serif';
+
+        // ReportLab utiliza puntos tipográficos; la vista previa también.
+        paper.style.fontSize = typography.size + "pt";
+
+        const header = document.getElementById("preview-header");
+        const logo = document.getElementById("preview-logo");
+        const title = document.getElementById("preview-title");
+        const table = document.getElementById("preview-table");
+        const footer = document.getElementById("preview-footer");
+        const footerText = document.getElementById("preview-footer-text");
+        const pageNumber = document.getElementById("preview-page-number");
+        const emptyLines = document.getElementById("preview-empty-lines");
+
+        header.style.display = configuration.header.show ? "flex" : "none";
+        header.style.borderColor = colors.border;
+        header.style.color = colors.primary;
+
+        logo.style.display = configuration.logo.show ? "flex" : "none";
+        logo.style.order =
+            configuration.logo.position === "right" ? "2" : "0";
+
+        title.style.color = colors.primary;
+        title.style.fontSize = typography.title_size + "pt";
+
+        table.querySelectorAll("th").forEach(function (cell) {
+            cell.style.backgroundColor = colors.table_header;
+            cell.style.color = colors.table_header_text;
+            cell.style.borderColor = colors.border;
+        });
+
+        table.querySelectorAll("td").forEach(function (cell) {
+            cell.style.borderColor = colors.border;
+        });
+
+        table.querySelectorAll("tbody tr").forEach(function (row, index) {
+            row.style.backgroundColor =
+                configuration.table.alternate_rows && index % 2 === 1
+                    ? colors.secondary
+                    : "#FFFFFF";
+        });
+
+        table.querySelectorAll("th, td").forEach(function (cell) {
+            cell.style.borderWidth =
+                configuration.table.show_borders ? "1px" : "0";
+            cell.style.borderStyle = "solid";
+        });
+
+        document.getElementById("preview-totals").style.color = colors.text;
+
+        document.querySelectorAll(".preview-total-final").forEach(function (row) {
+            row.style.borderColor = colors.border;
+        });
+
+        footer.style.display = configuration.footer.show ? "flex" : "none";
+        footer.style.borderColor = colors.border;
+        footer.style.color = colors.muted;
+
+        pageNumber.style.display =
+            configuration.footer.show_page_number ? "inline" : "none";
+
+        footerText.textContent =
+            document.getElementById("id_footer_text").value.trim() ||
+            "Documento de ejemplo";
+
+        emptyLines.style.borderColor = colors.border;
+        emptyLines.style.display =
+            configuration.table.fill_available_space ? "block" : "none";
+
+        updatePaperSize();
+
+        configurationField.value = JSON.stringify(configuration);
+    }
+
+    function readControls() {
+        configuration.page.size = getValue("page-size");
+        configuration.page.orientation = getValue("page-orientation");
+
+        configuration.page.margins = {
+            top: Number(getValue("margin-top")),
+            bottom: Number(getValue("margin-bottom")),
+            left: Number(getValue("margin-left")),
+            right: Number(getValue("margin-right"))
+        };
+
+        configuration.colors = {
+            ...configuration.colors,
+            primary: getValue("color-primary"),
+            secondary: getValue("color-secondary"),
+            text: getValue("color-text"),
+            muted: getValue("color-muted"),
+            border: getValue("color-border"),
+            table_header: getValue("color-table-header"),
+            table_header_text: getValue("color-table-header-text")
+        };
+
+        configuration.typography = {
+            ...configuration.typography,
+            family: getValue("font-family"),
+            size: Number(getValue("font-size")),
+            title_size: Number(getValue("title-size"))
+        };
+
+        configuration.logo = {
+            ...configuration.logo,
+            show: getValue("logo-show"),
+            position: getValue("logo-position")
+        };
+
+        configuration.header.show = getValue("header-show");
+
+        configuration.footer = {
+            ...configuration.footer,
+            show: getValue("footer-show"),
+            show_page_number: getValue("footer-page-number")
+        };
+
+        configuration.table = {
+            ...configuration.table,
+            show_borders: getValue("table-borders"),
+            alternate_rows: getValue("table-alternate"),
+            fill_available_space: getValue("table-fill")
+        };
+
+        updatePreview();
+    }
+
+    function loadConfiguration() {
+        setValue("page-size", configuration.page.size);
+        setValue("page-orientation", configuration.page.orientation);
+
+        setValue("margin-top", configuration.page.margins.top);
+        setValue("margin-bottom", configuration.page.margins.bottom);
+        setValue("margin-left", configuration.page.margins.left);
+        setValue("margin-right", configuration.page.margins.right);
+
+        setValue("color-primary", configuration.colors.primary);
+        setValue("color-secondary", configuration.colors.secondary);
+        setValue("color-text", configuration.colors.text);
+        setValue("color-muted", configuration.colors.muted);
+        setValue("color-border", configuration.colors.border);
+        setValue("color-table-header", configuration.colors.table_header);
+        setValue("color-table-header-text", configuration.colors.table_header_text);
+
+        setValue("font-family", configuration.typography.family);
+        setValue("font-size", configuration.typography.size);
+        setValue("title-size", configuration.typography.title_size);
+
+        setValue("logo-show", configuration.logo.show);
+        setValue("logo-position", configuration.logo.position);
+
+        setValue("header-show", configuration.header.show);
+
+        setValue("footer-show", configuration.footer.show);
+        setValue("footer-page-number", configuration.footer.show_page_number);
+
+        setValue("table-borders", configuration.table.show_borders);
+        setValue("table-alternate", configuration.table.alternate_rows);
+        setValue("table-fill", configuration.table.fill_available_space);
+
+        updatePreview();
+    }
+
+    form.querySelectorAll("input, select, textarea").forEach(function (element) {
+        if (
+            element.name === "configuration" ||
+            element.name === "csrfmiddlewaretoken" ||
+            element.id === "id_active" ||
+            element.id === "id_is_default"
+        ) {
+            return;
+        }
+
+        element.addEventListener("input", readControls);
+        element.addEventListener("change", readControls);
+    });
+
+    form.addEventListener("submit", function () {
+        readControls();
+    });
+
+    window.addEventListener("resize", updatePaperSize);
+
+    loadConfiguration();
+});
+</script>
+{% endblock %}

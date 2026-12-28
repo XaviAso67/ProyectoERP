@@ -1,0 +1,579 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ document.number }}</title>
+
+    <style>
+        @page {
+            size: A4;
+            margin: 18mm 16mm 20mm 16mm;
+
+            @bottom-left {
+                content: "{{ company.name|escapejs }}";
+                font-size: 8pt;
+                color: #777;
+            }
+
+            @bottom-right {
+                content: "Página " counter(page) " de " counter(pages);
+                font-size: 8pt;
+                color: #777;
+            }
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 10pt;
+            line-height: 1.45;
+            color: #263445;
+            margin: 0;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            border-bottom: 3px solid #24476b;
+            padding-bottom: 18px;
+            margin-bottom: 24px;
+        }
+
+        .company {
+            width: 58%;
+        }
+
+        .logo {
+            display: block;
+            max-width: 190px;
+            max-height: 75px;
+            width: auto;
+            height: auto;
+            object-fit: contain;
+            margin-bottom: 10px;
+        }
+
+        .company-name {
+            font-size: 17pt;
+            font-weight: bold;
+            color: #24476b;
+            margin-bottom: 5px;
+        }
+
+        .company-details {
+            color: #64748b;
+            font-size: 8.5pt;
+            line-height: 1.6;
+        }
+
+        .document-heading {
+            width: 38%;
+            text-align: right;
+        }
+
+        .document-type {
+            text-transform: uppercase;
+            color: #64748b;
+            font-size: 9pt;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+
+        .document-number {
+            font-size: 23pt;
+            font-weight: bold;
+            color: #24476b;
+            margin: 7px 0;
+            overflow-wrap: anywhere;
+        }
+
+        .document-status {
+            display: inline-block;
+            background: #eaf0f6;
+            color: #24476b;
+            padding: 4px 9px;
+            border-radius: 3px;
+            font-size: 8pt;
+            margin-top: 5px;
+        }
+
+        .section-title {
+            font-size: 9pt;
+            font-weight: bold;
+            color: #24476b;
+            text-transform: uppercase;
+            letter-spacing: .5px;
+            border-bottom: 1px solid #dce3eb;
+            padding-bottom: 6px;
+            margin-bottom: 10px;
+        }
+
+        .parties {
+            display: flex;
+            gap: 25px;
+            margin-bottom: 24px;
+        }
+
+        .party {
+            width: 50%;
+        }
+
+        .party-name {
+            font-weight: bold;
+            font-size: 12pt;
+            margin-bottom: 5px;
+        }
+
+        .party-details {
+            font-size: 9pt;
+            color: #526174;
+            line-height: 1.6;
+        }
+
+        .metadata {
+            display: flex;
+            flex-wrap: wrap;
+            background: #f3f6f9;
+            padding: 12px;
+            margin-bottom: 24px;
+            border-radius: 4px;
+        }
+
+        .metadata-item {
+            width: 25%;
+            padding: 5px 8px;
+        }
+
+        .metadata-label {
+            display: block;
+            color: #64748b;
+            font-size: 8pt;
+            margin-bottom: 3px;
+        }
+
+        .metadata-value {
+            font-weight: bold;
+            font-size: 9pt;
+            overflow-wrap: anywhere;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+
+        thead {
+            display: table-header-group;
+        }
+
+        th {
+            background: #24476b;
+            color: white;
+            font-size: 8pt;
+            text-align: left;
+            padding: 10px 7px;
+            font-weight: bold;
+        }
+
+        td {
+            padding: 9px 7px;
+            border-bottom: 1px solid #e5eaf0;
+            font-size: 8.5pt;
+            vertical-align: top;
+        }
+
+        tbody tr {
+            page-break-inside: avoid;
+        }
+
+        .numeric {
+            text-align: right;
+            white-space: nowrap;
+        }
+
+        .description {
+            width: 30%;
+        }
+
+        .totals-wrapper {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 12px;
+            page-break-inside: avoid;
+        }
+
+        .totals {
+            width: 48%;
+        }
+
+        .total-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 9px;
+            border-bottom: 1px solid #e5eaf0;
+            font-size: 9pt;
+        }
+
+        .grand-total {
+            background: #24476b;
+            color: white;
+            font-size: 13pt;
+            font-weight: bold;
+            padding: 12px 9px;
+            margin-top: 5px;
+        }
+
+        .notes {
+            margin-top: 30px;
+            page-break-inside: avoid;
+        }
+
+        .notes-content {
+            background: #f8fafc;
+            padding: 12px;
+            border-left: 3px solid #94a3b8;
+            font-size: 9pt;
+            white-space: pre-wrap;
+        }
+
+        .payment {
+            margin-top: 20px;
+            font-size: 9pt;
+            color: #526174;
+        }
+
+        .footer {
+            margin-top: 35px;
+            padding-top: 10px;
+            border-top: 1px solid #dce3eb;
+            color: #8793a2;
+            font-size: 8pt;
+            text-align: center;
+        }
+
+        .print-actions {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin: 20px 0;
+        }
+
+        .print-actions a,
+        .print-actions button {
+            display: inline-block;
+            padding: 9px 16px;
+            border: 1px solid #24476b;
+            border-radius: 4px;
+            background: #24476b;
+            color: white;
+            text-decoration: none;
+            font-size: 9pt;
+            cursor: pointer;
+        }
+
+        .print-actions .secondary {
+            background: white;
+            color: #24476b;
+        }
+
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+
+            body {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="print-actions no-print">
+        <button type="button" onclick="window.print()">
+            Imprimir
+        </button>
+
+        {% if module == "sales" %}
+            <a href="{% url 'documents:sales_pdf' document.pk %}">
+                Descargar PDF
+            </a>
+            <a href="{% url 'sales:detail' document.pk %}" class="secondary">
+                Volver al documento
+            </a>
+        {% else %}
+            <a href="{% url 'documents:purchase_pdf' document.pk %}">
+                Descargar PDF
+            </a>
+            <a href="{% url 'purchases:detail' document.pk %}" class="secondary">
+                Volver al documento
+            </a>
+        {% endif %}
+    </div>
+
+    <div class="header">
+        <div class="company">
+
+            {% if logo_data_uri %}
+                <img
+                    src="{{ logo_data_uri }}"
+                    class="logo"
+                    alt="Logotipo de {{ company.name }}"
+                >
+            {% endif %}
+
+            <div class="company-name">
+                {{ company.legal_name|default:company.name }}
+            </div>
+
+            <div class="company-details">
+                {% if company.tax_id %}
+                    NIF/CIF: {{ company.tax_id }}<br>
+                {% endif %}
+
+                {% if company.address %}
+                    {{ company.address }}<br>
+                {% endif %}
+
+                {% if company.postal_code or company.city %}
+                    {{ company.postal_code }} {{ company.city }}<br>
+                {% endif %}
+
+                {% if company.province %}
+                    {{ company.province }}<br>
+                {% endif %}
+
+                {% if company.country %}
+                    {{ company.country }}<br>
+                {% endif %}
+
+                {% if company.phone %}
+                    Teléfono: {{ company.phone }}<br>
+                {% endif %}
+
+                {% if company.email %}
+                    {{ company.email }}<br>
+                {% endif %}
+
+                {% if company.website %}
+                    {{ company.website }}
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="document-heading">
+            <div class="document-type">
+                {% if module == "sales" %}
+                    {% if document.document_type == "quote" %}Presupuesto de venta
+                    {% elif document.document_type == "order" %}Pedido de venta
+                    {% elif document.document_type == "delivery" %}Albarán de venta
+                    {% elif document.document_type == "invoice" %}Factura de venta
+                    {% else %}Documento de venta{% endif %}
+                {% else %}
+                    {% if document.document_type == "quote" %}Presupuesto de compra
+                    {% elif document.document_type == "order" %}Pedido de compra
+                    {% elif document.document_type == "receipt" %}Recepción de compra
+                    {% elif document.document_type == "bill" %}Factura de compra
+                    {% else %}Documento de compra{% endif %}
+                {% endif %}
+            </div>
+
+            <div class="document-number">
+                {{ document.number }}
+            </div>
+
+            <div class="document-status">
+                {{ document.get_status_display }}
+            </div>
+        </div>
+    </div>
+
+    <div class="parties">
+        <div class="party">
+            <div class="section-title">{{ contact_label }}</div>
+
+            <div class="party-name">
+                {{ document.contact_legal_name|default:document.contact_name|default:"—" }}
+            </div>
+
+            <div class="party-details">
+                {% if document.contact_tax_id %}
+                    NIF/CIF: {{ document.contact_tax_id }}<br>
+                {% endif %}
+
+                {% if document.contact_address %}
+                    {{ document.contact_address }}<br>
+                {% endif %}
+
+                {% if document.contact_postal_code or document.contact_city %}
+                    {{ document.contact_postal_code }} {{ document.contact_city }}<br>
+                {% endif %}
+
+                {% if document.contact_province %}
+                    {{ document.contact_province }}<br>
+                {% endif %}
+
+                {% if document.contact_country %}
+                    {{ document.contact_country }}<br>
+                {% endif %}
+
+                {% if document.contact_phone %}
+                    Teléfono: {{ document.contact_phone }}<br>
+                {% endif %}
+
+                {% if document.contact_email %}
+                    {{ document.contact_email }}
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="party">
+            <div class="section-title">Datos del documento</div>
+
+            <div class="party-details">
+                <strong>Número:</strong> {{ document.number }}<br>
+
+                <strong>Fecha:</strong>
+                {{ document.document_date|date:"d/m/Y" }}<br>
+
+                {% if document.due_date %}
+                    <strong>Vencimiento:</strong>
+                    {{ document.due_date|date:"d/m/Y" }}<br>
+                {% endif %}
+
+                {% if document.external_reference %}
+                    <strong>Referencia externa:</strong>
+                    {{ document.external_reference }}<br>
+                {% endif %}
+
+                {% if document.source_document %}
+                    <strong>Documento de origen:</strong>
+                    {{ document.source_document.number }}<br>
+                {% endif %}
+
+                {% if document.payment_method %}
+                    <strong>Forma de pago:</strong>
+                    {{ document.payment_method }}<br>
+                {% endif %}
+
+                <strong>Plazo de pago:</strong>
+                {{ document.payment_term_days|default:0 }} días
+            </div>
+        </div>
+    </div>
+
+    <div class="section-title">Detalle de líneas</div>
+
+    <table>
+        <thead>
+            <tr>
+                <th class="description">Descripción</th>
+                <th>Referencia</th>
+                <th class="numeric">Cantidad</th>
+                <th class="numeric">Precio</th>
+                <th class="numeric">Dto. %</th>
+                <th class="numeric">IVA %</th>
+                <th class="numeric">Total</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for line in lines %}
+                <tr>
+                    <td>{{ line.description }}</td>
+
+                    <td>{{ line.product_sku|default:"—" }}</td>
+
+                    <td class="numeric">
+                        {{ line.quantity|floatformat:3 }}
+                        {% if line.unit %}{{ line.unit }}{% endif %}
+                    </td>
+
+                    <td class="numeric">
+                        {{ line.unit_price|floatformat:2 }} {{ currency }}
+                    </td>
+
+                    <td class="numeric">
+                        {{ line.discount_percent|floatformat:2 }}
+                    </td>
+
+                    <td class="numeric">
+                        {{ line.vat_rate|floatformat:2 }}
+                    </td>
+
+                    <td class="numeric">
+                        {{ line.line_total|floatformat:2 }} {{ currency }}
+                    </td>
+                </tr>
+            {% empty %}
+                <tr>
+                    <td colspan="7">Este documento no contiene líneas.</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <div class="totals-wrapper">
+        <div class="totals">
+
+            <div class="total-row">
+                <span>Base imponible</span>
+                <strong>
+                    {{ document.net_total|floatformat:2 }} {{ currency }}
+                </strong>
+            </div>
+
+            <div class="total-row">
+                <span>Descuentos</span>
+                <strong>
+                    {{ document.discount_total|floatformat:2 }} {{ currency }}
+                </strong>
+            </div>
+
+            <div class="total-row">
+                <span>Impuestos (IVA)</span>
+                <strong>
+                    {{ document.tax_total|floatformat:2 }} {{ currency }}
+                </strong>
+            </div>
+
+            <div class="total-row grand-total">
+                <span>TOTAL</span>
+                <span>
+                    {{ document.total|floatformat:2 }} {{ currency }}
+                </span>
+            </div>
+
+        </div>
+    </div>
+
+    {% if document.payment_method or document.payment_term_days %}
+        <div class="payment">
+            <strong>Condiciones de pago:</strong>
+            {{ document.payment_method|default:"No especificada" }}.
+            Plazo: {{ document.payment_term_days|default:0 }} días.
+        </div>
+    {% endif %}
+
+    {% if document.notes %}
+        <div class="notes">
+            <div class="section-title">Observaciones</div>
+            <div class="notes-content">{{ document.notes }}</div>
+        </div>
+    {% endif %}
+
+    <div class="footer">
+        {{ company.legal_name|default:company.name }}
+        {% if company.tax_id %} · NIF/CIF: {{ company.tax_id }}{% endif %}
+    </div>
+
+</body>
+</html>

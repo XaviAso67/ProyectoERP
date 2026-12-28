@@ -1,0 +1,107 @@
+
+{% extends "base.html" %}
+
+{% block title %}{{ title }} | MiProyecto ERP{% endblock %}
+
+{% block content %}
+
+<div class="page-heading">
+    <div>
+        <div class="page-eyebrow">GESTIÓN COMERCIAL / PRODUCTOS</div>
+        <h1 class="page-title">{{ title }}</h1>
+        <p class="page-subtitle">
+            Introduce los datos comerciales, fiscales y de existencias del producto.
+        </p>
+    </div>
+
+    <a href="{% url 'product_list' %}" class="btn btn-outline-secondary">
+        Volver al listado
+    </a>
+</div>
+
+<form method="post" novalidate>
+
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+        <div class="alert alert-danger">
+            {{ form.non_field_errors }}
+        </div>
+    {% endif %}
+
+    {% for section_title, fields in form.field_sections %}
+
+        <div class="card erp-card mb-4">
+
+            <div class="card-header erp-card-header">
+                <h2 class="section-title mb-0">{{ section_title }}</h2>
+            </div>
+
+            <div class="card-body">
+
+                <div class="row g-3">
+
+                    {% for field in fields %}
+
+                        {% if field.field.widget.input_type == "checkbox" %}
+
+                            <div class="col-12">
+                                <div class="form-check">
+                                    {{ field }}
+                                    <label class="form-check-label" for="{{ field.id_for_label }}">
+                                        {{ field.label }}
+                                    </label>
+                                </div>
+
+                                {% for error in field.errors %}
+                                    <div class="invalid-feedback d-block">{{ error }}</div>
+                                {% endfor %}
+                            </div>
+
+                        {% else %}
+
+                            <div class="{% if field.name == 'description' %}col-12{% else %}col-md-6 col-xl-4{% endif %}">
+
+                                <label for="{{ field.id_for_label }}" class="form-label">
+                                    {{ field.label }}
+                                </label>
+
+                                {{ field }}
+
+                                {% if field.help_text %}
+                                    <div class="form-text">{{ field.help_text }}</div>
+                                {% endif %}
+
+                                {% for error in field.errors %}
+                                    <div class="invalid-feedback d-block">{{ error }}</div>
+                                {% endfor %}
+
+                            </div>
+
+                        {% endif %}
+
+                    {% endfor %}
+
+                </div>
+
+            </div>
+
+        </div>
+
+    {% endfor %}
+
+    <div class="d-flex flex-wrap justify-content-end gap-2 mb-4">
+
+        <a href="{% url 'product_list' %}" class="btn btn-outline-secondary">
+            Cancelar
+        </a>
+
+        <button type="submit" class="btn btn-primary">
+            {{ submit_label }}
+        </button>
+
+    </div>
+
+</form>
+
+{% endblock %}

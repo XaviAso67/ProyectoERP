@@ -1,0 +1,286 @@
+
+{% extends "base.html" %}
+
+{% block title %}{{ product.name }} | MiProyecto ERP{% endblock %}
+
+{% block content %}
+
+<div class="page-heading">
+    <div>
+        <div class="page-eyebrow">GESTIÓN COMERCIAL / PRODUCTOS</div>
+        <h1 class="page-title">{{ product.name }}</h1>
+        <p class="page-subtitle">
+            Referencia: {{ product.sku }}
+        </p>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{% url 'product_list' %}" class="btn btn-outline-secondary">
+            Volver
+        </a>
+
+        <a href="{% url 'product_edit' product.pk %}" class="btn btn-primary">
+            Editar producto
+        </a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+
+    <div class="col-md-4">
+        <div class="card erp-card h-100">
+            <div class="card-body">
+                <span class="summary-label">Precio de compra</span>
+                <strong class="summary-value">
+                    {{ product.purchase_price|floatformat:4 }} €
+                </strong>
+                <div class="small text-muted">
+                    IVA {{ product.purchase_vat_rate|floatformat:2 }} %
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card erp-card h-100">
+            <div class="card-body">
+                <span class="summary-label">Precio de venta</span>
+                <strong class="summary-value">
+                    {{ product.sale_price|floatformat:4 }} €
+                </strong>
+                <div class="small text-muted">
+                    IVA {{ product.sale_vat_rate|floatformat:2 }} %
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card erp-card h-100">
+            <div class="card-body">
+                <span class="summary-label">Existencias</span>
+                {% if product.manage_stock %}
+                    <strong class="summary-value">
+                        {{ product.stock|floatformat:3 }} {{ product.unit }}
+                    </strong>
+                    <div class="small text-muted">
+                        Stock mínimo: {{ product.minimum_stock|floatformat:3 }}
+                    </div>
+                {% else %}
+                    <strong class="summary-value">No controladas</strong>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<div class="card erp-card mb-4">
+
+    <div class="card-header erp-card-header">
+        <h2 class="section-title mb-0">Identificación del producto</h2>
+    </div>
+
+    <div class="card-body">
+
+        <div class="row g-4">
+
+            <div class="col-md-4">
+                <span class="summary-label">Referencia / SKU</span>
+                <strong class="d-block">{{ product.sku }}</strong>
+            </div>
+
+            <div class="col-md-4">
+                <span class="summary-label">Código de barras</span>
+                <strong class="d-block">{{ product.barcode|default:"—" }}</strong>
+            </div>
+
+            <div class="col-md-4">
+                <span class="summary-label">Nombre</span>
+                <strong class="d-block">{{ product.name }}</strong>
+            </div>
+
+            <div class="col-md-4">
+                <span class="summary-label">Categoría</span>
+                <strong class="d-block">{{ product.category|default:"—" }}</strong>
+            </div>
+
+            <div class="col-md-4">
+                <span class="summary-label">Fabricante</span>
+                <strong class="d-block">{{ product.manufacturer|default:"—" }}</strong>
+            </div>
+
+            <div class="col-md-4">
+                <span class="summary-label">Unidad de medida</span>
+                <strong class="d-block">{{ product.unit }}</strong>
+            </div>
+
+            <div class="col-12">
+                <span class="summary-label">Descripción</span>
+                <p class="mb-0">{{ product.description|default:"Sin descripción"|linebreaksbr }}</p>
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<div class="card erp-card mb-4">
+
+    <div class="card-header erp-card-header">
+        <h2 class="section-title mb-0">Precios y fiscalidad</h2>
+    </div>
+
+    <div class="card-body">
+
+        <div class="row g-4">
+
+            <div class="col-md-4">
+                <span class="summary-label">Precio de compra sin IVA</span>
+                <strong class="d-block">{{ product.purchase_price|floatformat:4 }} €</strong>
+            </div>
+
+            <div class="col-md-4">
+                <span class="summary-label">Precio de venta sin IVA</span>
+                <strong class="d-block">{{ product.sale_price|floatformat:4 }} €</strong>
+            </div>
+
+            <div class="col-md-4">
+                <span class="summary-label">Descuento habitual</span>
+                <strong class="d-block">{{ product.discount_percent|floatformat:2 }} %</strong>
+            </div>
+
+            <div class="col-md-4">
+                <span class="summary-label">IVA de compra</span>
+                <strong class="d-block">{{ product.purchase_vat_rate|floatformat:2 }} %</strong>
+            </div>
+
+            <div class="col-md-4">
+                <span class="summary-label">IVA de venta</span>
+                <strong class="d-block">{{ product.sale_vat_rate|floatformat:2 }} %</strong>
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<div class="card erp-card mb-4">
+
+    <div class="card-header erp-card-header">
+        <h2 class="section-title mb-0">Existencias e información física</h2>
+    </div>
+
+    <div class="card-body">
+
+        <div class="row g-4">
+
+            <div class="col-md-3">
+                <span class="summary-label">Control de existencias</span>
+                <strong class="d-block">
+                    {% if product.manage_stock %}Sí{% else %}No{% endif %}
+                </strong>
+            </div>
+
+            <div class="col-md-3">
+                <span class="summary-label">Stock actual</span>
+                <strong class="d-block">{{ product.stock|floatformat:3 }}</strong>
+            </div>
+
+            <div class="col-md-3">
+                <span class="summary-label">Stock mínimo</span>
+                <strong class="d-block">{{ product.minimum_stock|floatformat:3 }}</strong>
+            </div>
+
+            <div class="col-md-3">
+                <span class="summary-label">Stock máximo</span>
+                <strong class="d-block">
+                    {% if product.maximum_stock is not None %}
+                        {{ product.maximum_stock|floatformat:3 }}
+                    {% else %}
+                        Sin límite
+                    {% endif %}
+                </strong>
+            </div>
+
+            <div class="col-md-3">
+                <span class="summary-label">Peso</span>
+                <strong class="d-block">
+                    {% if product.weight is not None %}{{ product.weight }}{% else %}—{% endif %}
+                </strong>
+            </div>
+
+            <div class="col-md-3">
+                <span class="summary-label">Longitud</span>
+                <strong class="d-block">
+                    {% if product.length is not None %}{{ product.length }}{% else %}—{% endif %}
+                </strong>
+            </div>
+
+            <div class="col-md-3">
+                <span class="summary-label">Anchura</span>
+                <strong class="d-block">
+                    {% if product.width is not None %}{{ product.width }}{% else %}—{% endif %}
+                </strong>
+            </div>
+
+            <div class="col-md-3">
+                <span class="summary-label">Altura</span>
+                <strong class="d-block">
+                    {% if product.height is not None %}{{ product.height }}{% else %}—{% endif %}
+                </strong>
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<div class="card erp-card">
+
+    <div class="card-header erp-card-header">
+        <h2 class="section-title mb-0">Estado del producto</h2>
+    </div>
+
+    <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
+
+        <div>
+            {% if product.active %}
+                <span class="status-pill status-active">Producto activo</span>
+                <p class="small text-muted mt-2 mb-0">
+                    Disponible para su utilización en nuevas operaciones.
+                </p>
+            {% else %}
+                <span class="status-pill status-inactive">Producto inactivo</span>
+                <p class="small text-muted mt-2 mb-0">
+                    No debería utilizarse en nuevas operaciones.
+                </p>
+            {% endif %}
+        </div>
+
+        <form method="post"
+              action="{% url 'product_toggle_active' product.pk %}"
+              onsubmit="return confirm('¿Deseas cambiar el estado de este producto?');">
+
+            {% csrf_token %}
+
+            {% if product.active %}
+                <button type="submit" class="btn btn-outline-danger">
+                    Desactivar producto
+                </button>
+            {% else %}
+                <button type="submit" class="btn btn-outline-success">
+                    Reactivar producto
+                </button>
+            {% endif %}
+
+        </form>
+
+    </div>
+
+</div>
+
+{% endblock %}

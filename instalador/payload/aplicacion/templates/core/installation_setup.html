@@ -1,0 +1,120 @@
+
+{% extends "core/installation_base.html" %}
+
+{% block title %}
+Configuración inicial · MiProyecto ERP
+{% endblock %}
+
+{% block content %}
+
+<div class="installation-card">
+
+    <div class="installation-step">
+        PASO 1 DE 2
+    </div>
+
+    <h2>Configurar MiProyecto ERP</h2>
+
+    <p class="installation-description">
+        Vamos a preparar la instalación y crear el administrador
+        general que tendrá acceso completo al sistema.
+    </p>
+
+    <form method="post">
+
+        {% csrf_token %}
+
+        {% if installation_form.non_field_errors %}
+            <div class="alert alert-danger">
+                {{ installation_form.non_field_errors }}
+            </div>
+        {% endif %}
+
+        <h5 class="mb-3">
+            Datos de la instalación
+        </h5>
+
+        <div class="row">
+
+            {% for field in installation_form %}
+
+                <div class="col-md-6 installation-field">
+
+                    {{ field.label_tag }}
+
+                    {{ field }}
+
+                    {% if field.help_text %}
+                        <small class="helptext">
+                            {{ field.help_text }}
+                        </small>
+                    {% endif %}
+
+                    {% for error in field.errors %}
+                        <div class="text-danger small">
+                            {{ error }}
+                        </div>
+                    {% endfor %}
+
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+        <hr class="my-4">
+
+        <h5 class="mb-3">
+            Administrador general
+        </h5>
+
+        <p class="text-muted small">
+            Esta cuenta tendrá permisos generales para administrar
+            la instalación y crear empresas.
+        </p>
+
+        {% if admin_form.non_field_errors %}
+            <div class="alert alert-danger">
+                {{ admin_form.non_field_errors }}
+            </div>
+        {% endif %}
+
+        <div class="row">
+
+            {% for field in admin_form %}
+
+                <div class="col-md-6 installation-field">
+
+                    {{ field.label_tag }}
+
+                    {{ field }}
+
+                    {% for error in field.errors %}
+                        <div class="text-danger small">
+                            {{ error }}
+                        </div>
+                    {% endfor %}
+
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+        <div class="alert alert-info mt-3">
+            El administrador se creará con permisos de
+            superusuario y administrador general.
+        </div>
+
+        <button
+            type="submit"
+            class="btn btn-primary btn-lg w-100 mt-3"
+        >
+            Crear administrador y continuar
+        </button>
+
+    </form>
+
+</div>
+
+{% endblock %}

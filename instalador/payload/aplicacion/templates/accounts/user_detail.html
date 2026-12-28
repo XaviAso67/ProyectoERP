@@ -1,0 +1,182 @@
+
+{% extends "base.html" %}
+
+{% block title %}Ficha del usuario{% endblock %}
+
+{% block content %}
+<div class="container py-3">
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h1 class="h3 mb-1">Ficha del usuario</h1>
+            <p class="text-muted mb-0">
+                Información, acceso y grupos del usuario en la empresa activa.
+            </p>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{% url 'accounts:user_list' %}" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1"></i>
+                Volver
+            </a>
+
+            <a href="{% url 'accounts:user_edit' membership.user_id %}" class="btn btn-primary">
+                <i class="bi bi-pencil me-1"></i>
+                Editar usuario
+            </a>
+        </div>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="row g-4">
+
+        <!-- DATOS PERSONALES -->
+        <div class="col-lg-5">
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-body">
+                    <strong>Datos personales</strong>
+                </div>
+
+                <div class="card-body">
+                    <div class="text-center mb-4">
+                        <div class="rounded-circle bg-body-secondary d-inline-flex align-items-center justify-content-center mb-3"
+                             style="width: 80px; height: 80px;">
+                            <i class="bi bi-person display-5"></i>
+                        </div>
+
+                        <h2 class="h5 mb-1">
+                            {{ membership.user.get_full_name|default:membership.user.username }}
+                        </h2>
+
+                        <div class="text-muted">
+                            @{{ membership.user.username }}
+                        </div>
+                    </div>
+
+                    <dl class="row mb-0">
+                        <dt class="col-sm-5">Nombre</dt>
+                        <dd class="col-sm-7">{{ membership.user.first_name|default:"—" }}</dd>
+
+                        <dt class="col-sm-5">Apellidos</dt>
+                        <dd class="col-sm-7">{{ membership.user.last_name|default:"—" }}</dd>
+
+                        <dt class="col-sm-5">Correo</dt>
+                        <dd class="col-sm-7">
+                            {% if membership.user.email %}
+                                <a href="mailto:{{ membership.user.email }}">
+                                    {{ membership.user.email }}
+                                </a>
+                            {% else %}
+                                —
+                            {% endif %}
+                        </dd>
+
+                        <dt class="col-sm-5">Cuenta global</dt>
+                        <dd class="col-sm-7">
+                            {% if membership.user.is_active and membership.user.active %}
+                                <span class="badge text-bg-success">Activa</span>
+                            {% else %}
+                                <span class="badge text-bg-secondary">Inactiva</span>
+                            {% endif %}
+                        </dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+
+        <!-- ACCESO Y GRUPOS -->
+        <div class="col-lg-7">
+
+            <!-- ACCESO A LA EMPRESA -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-body d-flex justify-content-between align-items-center">
+                    <strong>Acceso a la empresa</strong>
+
+                    {% if membership.active and membership.user.is_active and membership.user.active %}
+                        <span class="badge text-bg-success">Activo</span>
+                    {% else %}
+                        <span class="badge text-bg-secondary">Inactivo</span>
+                    {% endif %}
+                </div>
+
+                <div class="card-body">
+                    <dl class="row mb-3">
+                        <dt class="col-sm-5">Empresa</dt>
+                        <dd class="col-sm-7">{{ company.name }}</dd>
+
+                        <dt class="col-sm-5">Membresía</dt>
+                        <dd class="col-sm-7">
+                            {% if membership.active %}
+                                <span class="badge text-bg-success">Activa</span>
+                            {% else %}
+                                <span class="badge text-bg-secondary">Inactiva</span>
+                            {% endif %}
+                        </dd>
+
+                        <dt class="col-sm-5">Fecha de alta</dt>
+                        <dd class="col-sm-7">
+                            {{ membership.created_at|date:"d/m/Y H:i" }}
+                        </dd>
+                    </dl>
+
+                    <a
+                        href="{% url 'accounts:user_membership_edit' membership.user_id %}"
+                        class="btn btn-outline-primary"
+                    >
+                        <i class="bi bi-person-gear me-1"></i>
+                        Gestionar acceso
+                    </a>
+                </div>
+            </div>
+
+            <!-- GRUPOS ASIGNADOS -->
+            <div class="card shadow-sm">
+                <div class="card-header bg-body d-flex justify-content-between align-items-center">
+                    <strong>Grupos asignados</strong>
+                    <span class="badge text-bg-secondary">{{ assigned_groups|length }}</span>
+                </div>
+
+                <div class="card-body">
+                    {% for assignment in assigned_groups %}
+                        <div class="border rounded p-3 mb-2">
+                            <div class="d-flex justify-content-between align-items-center gap-2">
+                                <strong>{{ assignment.group.name }}</strong>
+
+                                {% if assignment.group.active %}
+                                    <span class="badge text-bg-success">Activo</span>
+                                {% else %}
+                                    <span class="badge text-bg-secondary">Inactivo</span>
+                                {% endif %}
+                            </div>
+
+                            {% if assignment.group.description %}
+                                <p class="text-muted small mb-0 mt-2">
+                                    {{ assignment.group.description }}
+                                </p>
+                            {% endif %}
+                        </div>
+                    {% empty %}
+                        <div class="text-center py-4">
+                            <i class="bi bi-people display-6 text-muted"></i>
+                            <p class="fw-semibold mt-2 mb-1">Sin grupos asignados</p>
+                            <p class="text-muted small mb-0">
+                                Este usuario todavía no tiene grupos de permisos en esta empresa.
+                            </p>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+{% endblock %}

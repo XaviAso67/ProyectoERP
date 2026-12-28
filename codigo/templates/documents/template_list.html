@@ -1,0 +1,255 @@
+
+{% extends "base.html" %}
+
+{% block title %}Plantillas de documentos{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h1 class="h3 mb-1">Plantillas de documentos</h1>
+            <p class="text-muted mb-0">
+                Gestión de plantillas de {{ company.name }}
+            </p>
+        </div>
+
+        {% if can_edit %}
+            <a href="{% url 'documents:template_create' %}" class="btn btn-primary">
+                <i class="bi bi-plus-lg"></i>
+                Crear plantilla
+            </a>
+        {% endif %}
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-2 align-items-end">
+                <div class="col-md-9">
+                    <label for="id_q" class="form-label">Buscar plantilla</label>
+                    <input
+                        type="text"
+                        name="q"
+                        id="id_q"
+                        class="form-control"
+                        value="{{ search }}"
+                        placeholder="Nombre o descripción"
+                    >
+                </div>
+
+                <div class="col-md-3 d-flex gap-2">
+                    <button type="submit" class="btn btn-outline-primary flex-grow-1">
+                        <i class="bi bi-search"></i>
+                        Buscar
+                    </button>
+
+                    <a href="{% url 'documents:template_list' %}" class="btn btn-outline-secondary">
+                        Limpiar
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-header bg-body d-flex justify-content-between align-items-center">
+            <strong>Plantillas de la empresa</strong>
+            <span class="badge text-bg-secondary">{{ templates|length }}</span>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Plantilla</th>
+                        <th>Tipo de documento</th>
+                        <th>Predeterminada</th>
+                        <th>Estado</th>
+                        {% if can_edit %}
+                            <th class="text-end">Acciones</th>
+                        {% endif %}
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for template in templates %}
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">{{ template.name }}</div>
+
+                                {% if template.description %}
+                                    <div class="small text-muted">
+                                        {{ template.description|truncatechars:100 }}
+                                    </div>
+                                {% endif %}
+
+                                {% if template.configuration.colors.primary %}
+                                    <div class="d-flex align-items-center gap-2 mt-2">
+                                        <span
+                                            class="rounded-circle border"
+                                            style="display:inline-block;width:16px;height:16px;background-color:{{ template.configuration.colors.primary }};"
+                                            title="Color principal"
+                                        ></span>
+                                        <span class="small text-muted">Color principal</span>
+                                    </div>
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {{ template.get_document_type_display }}
+                            </td>
+
+                            <td>
+                                {% if template.is_default %}
+                                    <span class="badge text-bg-primary">Predeterminada</span>
+                                {% else %}
+                                    <span class="text-muted">No</span>
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {% if template.active %}
+                                    <span class="badge text-bg-success">Activa</span>
+                                {% else %}
+                                    <span class="badge text-bg-secondary">Inactiva</span>
+                                {% endif %}
+                            </td>
+
+                            {% if can_edit %}
+                                <td class="text-end">
+                                    <div class="d-flex flex-wrap justify-content-end gap-1">
+
+                                        <a
+                                            href="{% url 'documents:template_edit' template.pk %}"
+                                            class="btn btn-sm btn-outline-primary"
+                                            title="Editar plantilla"
+                                        >
+                                            <i class="bi bi-pencil"></i>
+                                            Editar
+                                        </a>
+
+                                        <form
+                                            method="post"
+                                            action="{% url 'documents:template_duplicate' template.pk %}"
+                                            class="d-inline"
+                                        >
+                                            {% csrf_token %}
+                                            <button
+                                                type="submit"
+                                                class="btn btn-sm btn-outline-secondary"
+                                                title="Duplicar plantilla"
+                                            >
+                                                <i class="bi bi-copy"></i>
+                                                Duplicar
+                                            </button>
+                                        </form>
+
+                                        {% if template.active and not template.is_default %}
+                                            <form
+                                                method="post"
+                                                action="{% url 'documents:template_set_default' template.pk %}"
+                                                class="d-inline"
+                                            >
+                                                {% csrf_token %}
+                                                <button
+                                                    type="submit"
+                                                    class="btn btn-sm btn-outline-success"
+                                                    title="Establecer como predeterminada"
+                                                >
+                                                    <i class="bi bi-star"></i>
+                                                    Predeterminada
+                                                </button>
+                                            </form>
+                                        {% endif %}
+
+                                        <form
+                                            method="post"
+                                            action="{% url 'documents:template_toggle_active' template.pk %}"
+                                            class="d-inline"
+                                        >
+                                            {% csrf_token %}
+                                            <button
+                                                type="submit"
+                                                class="btn btn-sm btn-outline-warning"
+                                                title="{% if template.active %}Desactivar plantilla{% else %}Activar plantilla{% endif %}"
+                                            >
+                                                {% if template.active %}
+                                                    <i class="bi bi-pause-circle"></i>
+                                                    Desactivar
+                                                {% else %}
+                                                    <i class="bi bi-play-circle"></i>
+                                                    Activar
+                                                {% endif %}
+                                            </button>
+                                        </form>
+
+                                        <form
+                                            method="post"
+                                            action="{% url 'documents:template_delete' template.pk %}"
+                                            class="d-inline"
+                                            onsubmit="return confirm('¿Seguro que deseas eliminar la plantilla {{ template.name|escapejs }}? Esta operación no se puede deshacer.');"
+                                        >
+                                            {% csrf_token %}
+                                            <button
+                                                type="submit"
+                                                class="btn btn-sm btn-outline-danger"
+                                                title="Eliminar plantilla"
+                                            >
+                                                <i class="bi bi-trash"></i>
+                                                Eliminar
+                                            </button>
+                                        </form>
+
+                                    </div>
+                                </td>
+                            {% endif %}
+                        </tr>
+
+                    {% empty %}
+                        <tr>
+                            <td colspan="{% if can_edit %}5{% else %}4{% endif %}" class="text-center py-5">
+                                <i class="bi bi-file-earmark-richtext display-6 text-muted"></i>
+
+                                <p class="mt-3 mb-1 fw-semibold">
+                                    No se han encontrado plantillas
+                                </p>
+
+                                <p class="text-muted mb-3">
+                                    {% if search %}
+                                        No hay plantillas que coincidan con la búsqueda.
+                                    {% else %}
+                                        Esta empresa todavía no tiene plantillas configuradas.
+                                    {% endif %}
+                                </p>
+
+                                {% if can_edit and not search %}
+                                    <a href="{% url 'documents:template_create' %}" class="btn btn-primary">
+                                        <i class="bi bi-plus-lg"></i>
+                                        Crear primera plantilla
+                                    </a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="alert alert-info mt-4 mb-0">
+        <i class="bi bi-info-circle"></i>
+        Las plantillas pertenecen a la empresa activa.
+        Cada empresa tendrá su propia configuración y sus propios diseños.
+    </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,51 @@
+
+{% if document.document_type == "invoice" and document.status == "issued" %}
+    <div class="card border-primary shadow-sm mb-4">
+        <div class="card-header bg-white py-3">
+            <h2 class="h5 mb-0">Contabilidad</h2>
+        </div>
+
+        <div class="card-body">
+            <p class="mb-3">
+                La factura está emitida y pendiente de contabilización.
+                Se generará el asiento en el diario de ventas,
+                utilizando las cuentas contables configuradas.
+            </p>
+
+            {% if can_post_invoice %}
+                <form method="post"
+                      action="{% url 'sales:post_invoice' document.pk %}">
+                    {% csrf_token %}
+
+                    <button type="submit"
+                            class="btn btn-primary"
+                            onclick="return confirm('¿Deseas contabilizar esta factura? Esta operación generará un asiento contable.');">
+                        <i class="bi bi-journal-check me-1"></i>
+                        Contabilizar factura
+                    </button>
+                </form>
+            {% else %}
+                <div class="alert alert-light border mb-0">
+                    No tienes permiso para contabilizar esta factura.
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+{% elif document.document_type == "invoice" and document.status == "posted" %}
+    <div class="card border-success shadow-sm mb-4">
+        <div class="card-body">
+            <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-check-circle-fill text-success fs-4"></i>
+                <div>
+                    <div class="fw-semibold">
+                        Factura contabilizada
+                    </div>
+                    <div class="text-muted small">
+                        Esta factura ya ha sido contabilizada.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endif %}

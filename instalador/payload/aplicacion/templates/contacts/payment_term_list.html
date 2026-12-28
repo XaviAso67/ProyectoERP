@@ -1,0 +1,218 @@
+
+{% extends "base.html" %}
+
+{% block title %}Condiciones de pago | MiProyecto ERP{% endblock %}
+
+{% block content %}
+
+<div class="page-heading">
+    <div>
+        <div class="page-eyebrow">GESTIÓN COMERCIAL</div>
+        <h1 class="page-title">Condiciones de pago</h1>
+        <p class="page-subtitle">
+            Configura los plazos y vencimientos utilizados en clientes,
+            proveedores y documentos comerciales.
+        </p>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{% url 'contact_list' %}" class="btn btn-outline-secondary btn-lg">
+            Volver a contactos
+        </a>
+        <a href="{% url 'payment_term_create' %}" class="btn btn-primary btn-lg">
+            <span class="me-1">＋</span> Nueva condición
+        </a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-4">
+        <div class="summary-card">
+            <div class="summary-icon summary-icon-blue">€</div>
+            <div>
+                <span class="summary-label">Condiciones encontradas</span>
+                <strong class="summary-value">{{ total_payment_terms }}</strong>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card erp-card mb-4">
+    <div class="card-header erp-card-header">
+        <div>
+            <h2 class="section-title">Buscar y filtrar</h2>
+            <p class="section-description mb-0">
+                Localiza condiciones por nombre o descripción.
+            </p>
+        </div>
+    </div>
+
+    <div class="card-body">
+        <form method="get" class="row g-3 align-items-end">
+
+            <div class="col-lg-7">
+                <label for="id_q" class="form-label">Buscar condición</label>
+                <input
+                    type="search"
+                    name="q"
+                    id="id_q"
+                    class="form-control"
+                    value="{{ search }}"
+                    placeholder="Nombre o descripción">
+            </div>
+
+            <div class="col-lg-3">
+                <label for="id_status" class="form-label">Estado</label>
+                <select name="status" id="id_status" class="form-select">
+                    <option value="active" {% if selected_status == "active" %}selected{% endif %}>
+                        Activas
+                    </option>
+                    <option value="inactive" {% if selected_status == "inactive" %}selected{% endif %}>
+                        Inactivas
+                    </option>
+                    <option value="all" {% if selected_status == "all" %}selected{% endif %}>
+                        Todas
+                    </option>
+                </select>
+            </div>
+
+            <div class="col-lg-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-grow-1">
+                    Filtrar
+                </button>
+                <a href="{% url 'payment_term_list' %}"
+                   class="btn btn-outline-secondary">
+                    Limpiar
+                </a>
+            </div>
+
+        </form>
+    </div>
+</div>
+
+<div class="card erp-card">
+    <div class="card-header erp-card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <h2 class="section-title">Listado de condiciones</h2>
+            <p class="section-description mb-0">
+                Plazos de pago configurados para la empresa activa.
+            </p>
+        </div>
+
+        <span class="badge rounded-pill text-bg-primary px-3 py-2">
+            {{ total_payment_terms }} registros
+        </span>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle erp-table mb-0">
+            <thead>
+                <tr>
+                    <th>Nombre</th>
+                    <th>Descripción</th>
+                    <th>Vencimientos</th>
+                    <th>Estado</th>
+                    <th class="text-end">Acciones</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for term in payment_terms %}
+                <tr>
+                    <td>
+                        <a href="{% url 'payment_term_detail' term.pk %}"
+                           class="contact-name">
+                            {{ term.name }}
+                        </a>
+                    </td>
+
+                    <td>
+                        {{ term.description|default:"—"|truncatechars:90 }}
+                    </td>
+
+                    <td>
+                        <span class="text-secondary">
+                            {{ term.lines.count }}
+                        </span>
+                    </td>
+
+                    <td>
+                        {% if term.active %}
+                            <span class="status-pill status-active">Activa</span>
+                        {% else %}
+                            <span class="status-pill status-inactive">Inactiva</span>
+                        {% endif %}
+                    </td>
+
+                    <td class="text-end">
+                        <div class="table-actions">
+                            <a href="{% url 'payment_term_detail' term.pk %}"
+                               class="btn btn-sm btn-outline-secondary">
+                                Ver
+                            </a>
+                            <a href="{% url 'payment_term_edit' term.pk %}"
+                               class="btn btn-sm btn-outline-primary">
+                                Editar
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+
+                {% empty %}
+                <tr>
+                    <td colspan="5">
+                        <div class="empty-state">
+                            <div class="empty-state-icon">€</div>
+                            <h3>No hay condiciones de pago</h3>
+                            <p>
+                                Todavía no has configurado ninguna condición
+                                de pago para esta empresa.
+                            </p>
+                            <a href="{% url 'payment_term_create' %}"
+                               class="btn btn-primary">
+                                Crear primera condición
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if page_obj.has_other_pages %}
+    <div class="card-footer erp-card-footer">
+        <nav aria-label="Paginación de condiciones de pago">
+            <ul class="pagination justify-content-end mb-0">
+
+                {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link"
+                       href="?q={{ search|urlencode }}&status={{ selected_status|urlencode }}&page={{ page_obj.previous_page_number }}">
+                        Anterior
+                    </a>
+                </li>
+                {% endif %}
+
+                <li class="page-item disabled">
+                    <span class="page-link">
+                        Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}
+                    </span>
+                </li>
+
+                {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link"
+                       href="?q={{ search|urlencode }}&status={{ selected_status|urlencode }}&page={{ page_obj.next_page_number }}">
+                        Siguiente
+                    </a>
+                </li>
+                {% endif %}
+
+            </ul>
+        </nav>
+    </div>
+    {% endif %}
+</div>
+
+{% endblock %}

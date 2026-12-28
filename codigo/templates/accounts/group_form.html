@@ -1,0 +1,240 @@
+
+{% extends "base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h1 class="h3 mb-1">{{ title }}</h1>
+            <p class="text-muted mb-0">
+                Empresa: {{ company.name }}
+            </p>
+        </div>
+
+        <a href="{% url 'accounts:group_list' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i>
+            Volver a grupos
+        </a>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    {% if admin_group %}
+        <div class="alert alert-warning">
+            <i class="bi bi-shield-lock"></i>
+            Este es el grupo Administrador de empresa. Puedes modificar su nombre
+            y descripción, pero sus permisos completos están protegidos.
+        </div>
+    {% elif group.is_system %}
+        <div class="alert alert-info">
+            <i class="bi bi-info-circle"></i>
+            Este es uno de los grupos iniciales del ERP. Puedes adaptar sus datos
+            y permisos a las necesidades de la empresa.
+        </div>
+    {% endif %}
+
+    <form method="post">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+            <div class="alert alert-danger">
+                {{ form.non_field_errors }}
+            </div>
+        {% endif %}
+
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-body">
+                <strong>Datos del grupo</strong>
+            </div>
+
+            <div class="card-body">
+                <div class="mb-3">
+                    <label for="{{ form.name.id_for_label }}" class="form-label">
+                        Nombre del grupo
+                    </label>
+
+                    {{ form.name }}
+
+                    {% for error in form.name.errors %}
+                        <div class="text-danger small mt-1">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="mb-3">
+                    <label for="{{ form.description.id_for_label }}" class="form-label">
+                        Descripción
+                    </label>
+
+                    {{ form.description }}
+
+                    {% for error in form.description.errors %}
+                        <div class="text-danger small mt-1">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                {% if editing %}
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label text-muted">Código interno</label>
+                            <div>
+                                <code>{{ group.code }}</code>
+                            </div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label text-muted">Tipo</label>
+                            <div>
+                                {% if group.is_system %}
+                                    <span class="badge text-bg-info">Grupo inicial</span>
+                                {% else %}
+                                    <span class="badge text-bg-secondary">Personalizado</span>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label text-muted">Usuarios asignados</label>
+                            <div class="fw-semibold">{{ assigned_count }}</div>
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-body d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                    <strong>Permisos del grupo</strong>
+                    <div class="small text-muted">
+                        Selecciona las operaciones que podrán realizar sus miembros.
+                    </div>
+                </div>
+
+                {% if not admin_group %}
+                    <div class="d-flex gap-2">
+                        <button
+                            type="button"
+                            class="btn btn-sm btn-outline-primary"
+                            id="selectAllPermissions"
+                        >
+                            Seleccionar todos
+                        </button>
+
+                        <button
+                            type="button"
+                            class="btn btn-sm btn-outline-secondary"
+                            id="clearPermissions"
+                        >
+                            Limpiar
+                        </button>
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="card-body">
+                <div class="row g-3">
+
+                    {% for option in permission_options %}
+                        <div class="col-12 col-md-6 col-xl-4">
+                            <div class="form-check border rounded p-3 h-100">
+                                <input
+                                    class="form-check-input permission-checkbox"
+                                    type="checkbox"
+                                    name="permissions"
+                                    value="{{ option.code }}"
+                                    id="permission_{{ forloop.counter }}"
+                                    {% if option.selected %}checked{% endif %}
+                                    {% if admin_group %}disabled{% endif %}
+                                >
+
+                                <label
+                                    class="form-check-label ms-2"
+                                    for="permission_{{ forloop.counter }}"
+                                >
+                                    <span class="fw-semibold d-block">
+                                        {{ option.module }}
+                                    </span>
+
+                                    <span class="d-block small">
+                                        {{ option.description }}
+                                    </span>
+
+                                    <code class="small text-muted">
+                                        {{ option.code }}
+                                    </code>
+                                </label>
+                            </div>
+                        </div>
+                    {% endfor %}
+
+                </div>
+
+                {% if not permission_options %}
+                    <p class="text-muted mb-0">
+                        No hay permisos disponibles.
+                    </p>
+                {% endif %}
+
+                {% if admin_group %}
+                    <p class="text-muted small mt-3 mb-0">
+                        Los permisos de administrador se conservan íntegramente.
+                    </p>
+                {% else %}
+                    <p class="text-muted small mt-3 mb-0">
+                        Los permisos no seleccionados no estarán concedidos
+                        a través de este grupo.
+                    </p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="d-flex flex-wrap justify-content-end gap-2">
+            <a href="{% url 'accounts:group_list' %}" class="btn btn-outline-secondary">
+                Cancelar
+            </a>
+
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-check-lg"></i>
+                {% if editing %}Guardar cambios{% else %}Crear grupo{% endif %}
+            </button>
+        </div>
+
+    </form>
+</div>
+
+{% if not admin_group %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const checkboxes = document.querySelectorAll(".permission-checkbox");
+    const selectAllButton = document.getElementById("selectAllPermissions");
+    const clearButton = document.getElementById("clearPermissions");
+
+    if (selectAllButton) {
+        selectAllButton.addEventListener("click", function () {
+            checkboxes.forEach(function (checkbox) {
+                checkbox.checked = true;
+            });
+        });
+    }
+
+    if (clearButton) {
+        clearButton.addEventListener("click", function () {
+            checkboxes.forEach(function (checkbox) {
+                checkbox.checked = false;
+            });
+        });
+    }
+});
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,166 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+    {% if form.instance.pk %}Editar caja{% else %}Nueva caja{% endif %} | MiProyecto ERP
+{% endblock %}
+
+{% block content %}
+
+<div class="page-heading">
+    <div class="page-eyebrow">TESORERÍA</div>
+
+    <h1 class="page-title">
+        {% if form.instance.pk %}Editar caja{% else %}Nueva caja{% endif %}
+    </h1>
+
+    <p class="page-subtitle">
+        Configura la caja de efectivo y su vinculación con la contabilidad de la empresa.
+    </p>
+</div>
+
+<div class="card border-0 shadow-sm erp-card">
+    <div class="card-header erp-card-header">
+        <h2 class="h6 mb-0">Datos de la caja</h2>
+    </div>
+
+    <div class="card-body">
+        <form method="post" novalidate>
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+                <div class="alert alert-danger">
+                    {{ form.non_field_errors }}
+                </div>
+            {% endif %}
+
+            <div class="row g-3">
+                <div class="col-12 col-md-6">
+                    <label for="{{ form.name.id_for_label }}" class="form-label">
+                        Nombre de la caja
+                    </label>
+                    {{ form.name }}
+                    {% for error in form.name.errors %}
+                        <div class="text-danger small mt-1">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="col-12 col-md-6">
+                    <label for="{{ form.location.id_for_label }}" class="form-label">
+                        Ubicación
+                    </label>
+                    {{ form.location }}
+                    {% for error in form.location.errors %}
+                        <div class="text-danger small mt-1">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="col-12 col-md-4">
+                    <label for="{{ form.currency.id_for_label }}" class="form-label">
+                        Moneda
+                    </label>
+                    {{ form.currency }}
+                    {% for error in form.currency.errors %}
+                        <div class="text-danger small mt-1">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="col-12 col-md-8">
+                    <label for="{{ form.accounting_account.id_for_label }}" class="form-label">
+                        Cuenta contable asociada
+                    </label>
+                    {{ form.accounting_account }}
+                    {% for error in form.accounting_account.errors %}
+                        <div class="text-danger small mt-1">{{ error }}</div>
+                    {% endfor %}
+                    <div class="form-text">
+                        Cuenta de activo donde se registrarán los movimientos de efectivo.
+                    </div>
+                </div>
+
+                <div class="col-12">
+                    <label for="{{ form.journal.id_for_label }}" class="form-label">
+                        Diario contable
+                    </label>
+                    {{ form.journal }}
+                    {% for error in form.journal.errors %}
+                        <div class="text-danger small mt-1">{{ error }}</div>
+                    {% endfor %}
+                    <div class="form-text">
+                        Diario de caja utilizado para contabilizar los movimientos.
+                    </div>
+                </div>
+            </div>
+
+            <hr class="my-4">
+
+            <h2 class="h6 mb-3">Configuración de uso</h2>
+
+            <div class="row g-3">
+                <div class="col-12 col-md-6">
+                    <div class="form-check">
+                        {{ form.is_default_for_receipts }}
+                        <label class="form-check-label" for="{{ form.is_default_for_receipts.id_for_label }}">
+                            Caja predeterminada para cobros
+                        </label>
+                    </div>
+                    {% for error in form.is_default_for_receipts.errors %}
+                        <div class="text-danger small mt-1">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="col-12 col-md-6">
+                    <div class="form-check">
+                        {{ form.is_default_for_payments }}
+                        <label class="form-check-label" for="{{ form.is_default_for_payments.id_for_label }}">
+                            Caja predeterminada para pagos
+                        </label>
+                    </div>
+                    {% for error in form.is_default_for_payments.errors %}
+                        <div class="text-danger small mt-1">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="col-12">
+                    <div class="form-check">
+                        {{ form.active }}
+                        <label class="form-check-label" for="{{ form.active.id_for_label }}">
+                            Caja activa
+                        </label>
+                    </div>
+                    {% for error in form.active.errors %}
+                        <div class="text-danger small mt-1">{{ error }}</div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <hr class="my-4">
+
+            <div class="mb-3">
+                <label for="{{ form.notes.id_for_label }}" class="form-label">
+                    Observaciones
+                </label>
+                {{ form.notes }}
+                {% for error in form.notes.errors %}
+                    <div class="text-danger small mt-1">{{ error }}</div>
+                {% endfor %}
+            </div>
+
+            <div class="d-flex flex-wrap justify-content-between gap-2 mt-4">
+                <a
+                    href="{% if form.instance.pk %}{% url 'treasury:cash_register_detail' form.instance.pk %}{% else %}{% url 'treasury:cash_register_list' %}{% endif %}"
+                    class="btn btn-outline-secondary"
+                >
+                    Cancelar
+                </a>
+
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-lg me-1"></i>
+                    Guardar caja
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% endblock %}

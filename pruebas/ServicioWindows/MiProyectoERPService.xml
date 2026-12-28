@@ -1,0 +1,17 @@
+<service>
+  <id>MiProyectoERP-Pruebas</id>
+  <name>MiProyecto ERP - Pruebas</name>
+  <description>Servicio de pruebas de MiProyecto ERP mediante Django y Waitress.</description>
+
+  <executable>H:\Web\MiProyectoERP_Produccion\codigo\.venv\Scripts\waitress-serve.exe</executable>
+  <arguments>--listen=127.0.0.1:8001 --threads=4 config.wsgi:application</arguments>
+  <workingdirectory>H:\Web\MiProyectoERP_Produccion\codigo</workingdirectory>
+
+  <env name="ERP_ENV_FILE" value="H:\Web\MiProyectoERP_Produccion\pruebas\DatosProduccion\.env" />
+
+  <logpath>H:\Web\MiProyectoERP_Produccion\pruebas\ServicioWindows\logs</logpath>
+  <log mode="roll" />
+
+  <onfailure action="restart" delay="10 sec" />
+  <startmode>Manual</startmode>
+</service>

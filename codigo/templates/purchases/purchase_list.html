@@ -1,0 +1,423 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+    {% if selected_type == "quote" %}Presupuestos de compra
+    {% elif selected_type == "order" %}Pedidos de compra
+    {% elif selected_type == "receipt" %}Recepciones de compra
+    {% elif selected_type == "bill" %}Facturas de compra
+    {% else %}Compras{% endif %} | MiProyecto ERP
+{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid">
+
+    <!-- CABECERA -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            {% if selected_type == "quote" %}
+                <h1 class="h3 mb-1">Presupuestos de compra</h1>
+                <p class="text-muted mb-0">Gestión de presupuestos recibidos de proveedores.</p>
+            {% elif selected_type == "order" %}
+                <h1 class="h3 mb-1">Pedidos de compra</h1>
+                <p class="text-muted mb-0">Gestión de pedidos realizados a proveedores.</p>
+            {% elif selected_type == "receipt" %}
+                <h1 class="h3 mb-1">Recepciones de compra</h1>
+                <p class="text-muted mb-0">Gestión de mercancías y servicios recibidos.</p>
+            {% elif selected_type == "bill" %}
+                <h1 class="h3 mb-1">Facturas de compra</h1>
+                <p class="text-muted mb-0">Gestión de facturas recibidas de proveedores.</p>
+            {% else %}
+                <h1 class="h3 mb-1">Compras</h1>
+                <p class="text-muted mb-0">
+                    Gestión de presupuestos, pedidos, recepciones y facturas de compra.
+                </p>
+            {% endif %}
+        </div>
+
+        {% if selected_type == "quote" %}
+            <a href="{% url 'purchases:create' 'quote' %}" class="btn btn-primary">
+                <i class="bi bi-plus-lg me-1"></i>
+                Nuevo presupuesto de compra
+            </a>
+        {% elif selected_type == "order" %}
+            <a href="{% url 'purchases:create' 'order' %}" class="btn btn-primary">
+                <i class="bi bi-plus-lg me-1"></i>
+                Nuevo pedido de compra
+            </a>
+        {% elif selected_type == "receipt" %}
+            <a href="{% url 'purchases:create' 'receipt' %}" class="btn btn-primary">
+                <i class="bi bi-plus-lg me-1"></i>
+                Nueva recepción
+            </a>
+        {% elif selected_type == "bill" %}
+            <a href="{% url 'purchases:create' 'bill' %}" class="btn btn-primary">
+                <i class="bi bi-plus-lg me-1"></i>
+                Nueva factura de compra
+            </a>
+        {% else %}
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{% url 'purchases:create' 'quote' %}" class="btn btn-primary">
+                    <i class="bi bi-plus-lg me-1"></i>
+                    Nuevo presupuesto
+                </a>
+                <a href="{% url 'purchases:create' 'order' %}" class="btn btn-primary">
+                    <i class="bi bi-plus-lg me-1"></i>
+                    Nuevo pedido
+                </a>
+                <a href="{% url 'purchases:create' 'receipt' %}" class="btn btn-primary">
+                    <i class="bi bi-plus-lg me-1"></i>
+                    Nueva recepción
+                </a>
+                <a href="{% url 'purchases:create' 'bill' %}" class="btn btn-primary">
+                    <i class="bi bi-plus-lg me-1"></i>
+                    Nueva factura
+                </a>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- RESUMEN -->
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-md-4 col-xl-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="text-muted small">Documentos encontrados</div>
+                            <div class="fs-3 fw-semibold">{{ total_documents }}</div>
+                        </div>
+                        <div class="rounded-circle bg-primary bg-opacity-10 text-primary p-3">
+                            <i class="bi bi-receipt fs-4"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FILTROS -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <form method="get" action="{% url 'purchases:index' %}">
+                <div class="row g-3 align-items-end">
+
+                    <div class="col-12 col-lg-4">
+                        <label for="filter-search" class="form-label">Buscar</label>
+                        <input type="search"
+                               class="form-control"
+                               id="filter-search"
+                               name="q"
+                               value="{{ search }}"
+                               placeholder="Número, proveedor o referencia...">
+                    </div>
+
+                    <div class="col-12 col-md-6 col-lg-3">
+                        <label for="filter-type" class="form-label">Tipo de documento</label>
+                        <select class="form-select" id="filter-type" name="type">
+                            <option value="">Todos los tipos</option>
+                            {% for value, label in document_types %}
+                                <option value="{{ value }}"
+                                        {% if selected_type == value %}selected{% endif %}>
+                                    {{ label }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-12 col-md-6 col-lg-3">
+                        <label for="filter-status" class="form-label">Estado</label>
+                        <select class="form-select" id="filter-status" name="status">
+                            <option value="">Todos los estados</option>
+                            {% for value, label in document_statuses %}
+                                <option value="{{ value }}"
+                                        {% if selected_status == value %}selected{% endif %}>
+                                    {{ label }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-12 col-lg-2 d-flex gap-2">
+                        <button type="submit" class="btn btn-primary flex-grow-1">
+                            <i class="bi bi-search me-1"></i>
+                            Filtrar
+                        </button>
+
+                        <a href="{% url 'purchases:index' %}"
+                           class="btn btn-outline-secondary"
+                           title="Limpiar filtros"
+                           aria-label="Limpiar filtros">
+                            <i class="bi bi-x-lg"></i>
+                        </a>
+                    </div>
+
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- LISTADO -->
+    <div class="card border-0 shadow-sm">
+
+        <div class="card-header bg-white py-3">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                    {% if selected_type == "quote" %}
+                        <h2 class="h5 mb-0">Presupuestos de compra</h2>
+                    {% elif selected_type == "order" %}
+                        <h2 class="h5 mb-0">Pedidos de compra</h2>
+                    {% elif selected_type == "receipt" %}
+                        <h2 class="h5 mb-0">Recepciones de compra</h2>
+                    {% elif selected_type == "bill" %}
+                        <h2 class="h5 mb-0">Facturas de compra</h2>
+                    {% else %}
+                        <h2 class="h5 mb-0">Documentos de compra</h2>
+                    {% endif %}
+                    <small class="text-muted">Empresa: {{ company.name }}</small>
+                </div>
+
+                <span class="badge text-bg-light border">
+                    {{ total_documents }} documentos
+                </span>
+            </div>
+        </div>
+
+        <div class="card-body p-0">
+
+            {% if page_obj.object_list %}
+
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-3">Número</th>
+                                <th>Tipo</th>
+                                <th>Proveedor</th>
+                                <th>Fecha</th>
+                                <th>Estado</th>
+                                <th class="text-end">Total</th>
+                                <th class="text-end pe-3">Acciones</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for document in page_obj %}
+                                <tr>
+                                    <td class="ps-3">
+                                        <span class="fw-semibold">{{ document.number }}</span>
+                                        {% if document.external_reference %}
+                                            <div class="small text-muted">
+                                                Ref.: {{ document.external_reference }}
+                                            </div>
+                                        {% endif %}
+                                    </td>
+
+                                    <td>
+                                        {% for value, label in document_types %}
+                                            {% if document.document_type == value %}
+                                                {{ label }}
+                                            {% endif %}
+                                        {% endfor %}
+                                    </td>
+
+                                    <td>
+                                        {% if document.supplier %}
+                                            <div class="fw-medium">
+                                                {{ document.contact_name|default:document.supplier.name }}
+                                            </div>
+                                            {% if document.contact_tax_id %}
+                                                <small class="text-muted">
+                                                    {{ document.contact_tax_id }}
+                                                </small>
+                                            {% endif %}
+                                        {% else %}
+                                            <span class="text-muted">Sin proveedor</span>
+                                        {% endif %}
+                                    </td>
+
+                                    <td>{{ document.document_date|date:"d/m/Y" }}</td>
+
+                                    <td>
+                                        {% if document.status == "draft" %}
+                                            <span class="badge text-bg-secondary">Borrador</span>
+                                        {% elif document.status == "sent" %}
+                                            <span class="badge text-bg-info">Enviado</span>
+                                        {% elif document.status == "confirmed" %}
+                                            <span class="badge text-bg-primary">Confirmado</span>
+                                        {% elif document.status == "received" %}
+                                            <span class="badge text-bg-success">Recibido</span>
+                                        {% elif document.status == "posted" %}
+                                            <span class="badge text-bg-dark">Contabilizado</span>
+                                        {% elif document.status == "cancelled" %}
+                                            <span class="badge text-bg-danger">Anulado</span>
+                                        {% else %}
+                                            <span class="badge text-bg-light">
+                                                {{ document.get_status_display }}
+                                            </span>
+                                        {% endif %}
+                                    </td>
+
+                                    <td class="text-end text-nowrap">
+                                        {{ document.total|floatformat:2 }} €
+                                    </td>
+
+                                    <td class="text-end pe-3">
+                                        <a href="{% url 'purchases:detail' document.pk %}"
+                                           class="btn btn-sm btn-outline-primary"
+                                           title="Consultar documento"
+                                           aria-label="Consultar {{ document.number }}">
+                                            <i class="bi bi-eye me-1"></i>
+                                            Ver
+                                        </a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+            {% else %}
+
+                <div class="text-center py-5 px-3">
+                    <div class="mb-3">
+                        <i class="bi bi-receipt text-muted" style="font-size: 3rem;"></i>
+                    </div>
+
+                    {% if search or selected_status %}
+                        <h3 class="h5">No se han encontrado documentos</h3>
+                        <p class="text-muted mb-3">
+                            No hay documentos que coincidan con los filtros seleccionados.
+                        </p>
+                        <a href="{% url 'purchases:index' %}" class="btn btn-outline-primary">
+                            Limpiar filtros
+                        </a>
+
+                    {% elif selected_type == "quote" %}
+                        <h3 class="h5">No hay presupuestos de compra</h3>
+                        <p class="text-muted mb-3">
+                            Todavía no se han creado presupuestos de compra para esta empresa.
+                        </p>
+                        <a href="{% url 'purchases:create' 'quote' %}" class="btn btn-primary">
+                            <i class="bi bi-plus-lg me-1"></i>
+                            Nuevo presupuesto de compra
+                        </a>
+
+                    {% elif selected_type == "order" %}
+                        <h3 class="h5">No hay pedidos de compra</h3>
+                        <p class="text-muted mb-3">
+                            Todavía no se han creado pedidos de compra para esta empresa.
+                        </p>
+                        <a href="{% url 'purchases:create' 'order' %}" class="btn btn-primary">
+                            <i class="bi bi-plus-lg me-1"></i>
+                            Nuevo pedido de compra
+                        </a>
+
+                    {% elif selected_type == "receipt" %}
+                        <h3 class="h5">No hay recepciones de compra</h3>
+                        <p class="text-muted mb-3">
+                            Todavía no se han creado recepciones para esta empresa.
+                        </p>
+                        <a href="{% url 'purchases:create' 'receipt' %}" class="btn btn-primary">
+                            <i class="bi bi-plus-lg me-1"></i>
+                            Nueva recepción
+                        </a>
+
+                    {% elif selected_type == "bill" %}
+                        <h3 class="h5">No hay facturas de compra</h3>
+                        <p class="text-muted mb-3">
+                            Todavía no se han creado facturas de compra para esta empresa.
+                        </p>
+                        <a href="{% url 'purchases:create' 'bill' %}" class="btn btn-primary">
+                            <i class="bi bi-plus-lg me-1"></i>
+                            Nueva factura de compra
+                        </a>
+
+                    {% else %}
+                        <h3 class="h5">No hay documentos de compra</h3>
+                        <p class="text-muted mb-3">
+                            Todavía no se han creado documentos de compra para esta empresa.
+                        </p>
+
+                        <div class="d-flex flex-wrap justify-content-center gap-2">
+                            <a href="{% url 'purchases:create' 'quote' %}" class="btn btn-primary">
+                                <i class="bi bi-plus-lg me-1"></i>
+                                Nuevo presupuesto
+                            </a>
+                            <a href="{% url 'purchases:create' 'order' %}" class="btn btn-primary">
+                                <i class="bi bi-plus-lg me-1"></i>
+                                Nuevo pedido
+                            </a>
+                            <a href="{% url 'purchases:create' 'receipt' %}" class="btn btn-primary">
+                                <i class="bi bi-plus-lg me-1"></i>
+                                Nueva recepción
+                            </a>
+                            <a href="{% url 'purchases:create' 'bill' %}" class="btn btn-primary">
+                                <i class="bi bi-plus-lg me-1"></i>
+                                Nueva factura
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+
+            {% endif %}
+        </div>
+
+        <!-- PAGINACIÓN -->
+        {% if page_obj.has_other_pages %}
+            <div class="card-footer bg-white">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+
+                    <small class="text-muted">
+                        Mostrando {{ page_obj.start_index }}–{{ page_obj.end_index }}
+                        de {{ page_obj.paginator.count }} documentos
+                    </small>
+
+                    <nav aria-label="Paginación de documentos">
+                        <ul class="pagination pagination-sm mb-0">
+
+                            {% if page_obj.has_previous %}
+                                <li class="page-item">
+                                    <a class="page-link"
+                                       href="?{% if pagination_query %}{{ pagination_query }}&{% endif %}page={{ page_obj.previous_page_number }}">
+                                        Anterior
+                                    </a>
+                                </li>
+                            {% else %}
+                                <li class="page-item disabled">
+                                    <span class="page-link">Anterior</span>
+                                </li>
+                            {% endif %}
+
+                            <li class="page-item active">
+                                <span class="page-link">
+                                    {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}
+                                </span>
+                            </li>
+
+                            {% if page_obj.has_next %}
+                                <li class="page-item">
+                                    <a class="page-link"
+                                       href="?{% if pagination_query %}{{ pagination_query }}&{% endif %}page={{ page_obj.next_page_number }}">
+                                        Siguiente
+                                    </a>
+                                </li>
+                            {% else %}
+                                <li class="page-item disabled">
+                                    <span class="page-link">Siguiente</span>
+                                </li>
+                            {% endif %}
+
+                        </ul>
+                    </nav>
+
+                </div>
+            </div>
+        {% endif %}
+
+    </div>
+
+</div>
+
+{% endblock %}

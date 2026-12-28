@@ -1,0 +1,225 @@
+
+{% extends "base.html" %}
+
+{% block title %}{{ title }} | MiProyecto ERP{% endblock %}
+
+{% block content %}
+
+<div class="page-heading">
+    <div>
+        <div class="page-eyebrow">GESTIÓN COMERCIAL</div>
+        <h1 class="page-title">{{ title }}</h1>
+        <p class="page-subtitle">
+            Define las condiciones generales y los vencimientos
+            en los que se distribuirán los pagos.
+        </p>
+    </div>
+
+    <a href="{% url 'payment_term_list' %}"
+       class="btn btn-outline-secondary btn-lg">
+        Volver al listado
+    </a>
+</div>
+
+<form method="post" novalidate>
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+        <div class="alert alert-danger">
+            {{ form.non_field_errors }}
+        </div>
+    {% endif %}
+
+    <div class="card erp-card mb-4">
+        <div class="card-header erp-card-header">
+            <div>
+                <h2 class="section-title">Datos de la condición</h2>
+                <p class="section-description mb-0">
+                    Información general de la forma de pago.
+                </p>
+            </div>
+        </div>
+
+        <div class="card-body">
+            <div class="row g-3">
+
+                <div class="col-lg-6">
+                    <label for="{{ form.name.id_for_label }}" class="form-label">
+                        Nombre <span class="text-danger">*</span>
+                    </label>
+                    {{ form.name }}
+                    {% for error in form.name.errors %}
+                        <div class="invalid-feedback d-block">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="col-lg-6">
+                    <label for="{{ form.description.id_for_label }}" class="form-label">
+                        Descripción
+                    </label>
+                    {{ form.description }}
+                    {% for error in form.description.errors %}
+                        <div class="invalid-feedback d-block">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="col-12">
+                    <div class="form-check">
+                        {{ form.active }}
+                        <label class="form-check-label" for="{{ form.active.id_for_label }}">
+                            Condición activa
+                        </label>
+                    </div>
+                    {% for error in form.active.errors %}
+                        <div class="invalid-feedback d-block">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <div class="card erp-card mb-4">
+        <div class="card-header erp-card-header">
+            <div>
+                <h2 class="section-title">Vencimientos</h2>
+                <p class="section-description mb-0">
+                    Añade uno o varios vencimientos. Puedes distribuir
+                    el importe mediante porcentajes o importes fijos.
+                </p>
+            </div>
+        </div>
+
+        <div class="card-body">
+
+            {{ formset.management_form }}
+
+            {% if formset.non_form_errors %}
+                <div class="alert alert-danger">
+                    {{ formset.non_form_errors }}
+                </div>
+            {% endif %}
+
+            {% for line_form in formset %}
+                <div class="border rounded-3 p-3 mb-3 payment-term-line">
+
+                    {% for hidden in line_form.hidden_fields %}
+                        {{ hidden }}
+                    {% endfor %}
+
+                    {% if line_form.non_field_errors %}
+                        <div class="alert alert-danger">
+                            {{ line_form.non_field_errors }}
+                        </div>
+                    {% endif %}
+
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h3 class="h6 mb-0">
+                            Vencimiento {{ forloop.counter }}
+                        </h3>
+
+                        {% if formset.can_delete %}
+                            <div class="form-check">
+                                {{ line_form.DELETE }}
+                                <label class="form-check-label text-danger"
+                                       for="{{ line_form.DELETE.id_for_label }}">
+                                    Eliminar
+                                </label>
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="row g-3">
+
+                        <div class="col-md-2">
+                            <label for="{{ line_form.sequence.id_for_label }}"
+                                   class="form-label">
+                                Orden
+                            </label>
+                            {{ line_form.sequence }}
+                            {% for error in line_form.sequence.errors %}
+                                <div class="invalid-feedback d-block">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="col-md-4">
+                            <label for="{{ line_form.calculation_type.id_for_label }}"
+                                   class="form-label">
+                                Cálculo de fecha
+                            </label>
+                            {{ line_form.calculation_type }}
+                            {% for error in line_form.calculation_type.errors %}
+                                <div class="invalid-feedback d-block">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="col-md-3">
+                            <label for="{{ line_form.days_after.id_for_label }}"
+                                   class="form-label">
+                                Días adicionales
+                            </label>
+                            {{ line_form.days_after }}
+                            {% for error in line_form.days_after.errors %}
+                                <div class="invalid-feedback d-block">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="col-md-3">
+                            <label for="{{ line_form.fixed_day.id_for_label }}"
+                                   class="form-label">
+                                Día fijo del mes
+                            </label>
+                            {{ line_form.fixed_day }}
+                            {% for error in line_form.fixed_day.errors %}
+                                <div class="invalid-feedback d-block">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="{{ line_form.percentage.id_for_label }}"
+                                   class="form-label">
+                                Porcentaje del importe (%)
+                            </label>
+                            {{ line_form.percentage }}
+                            {% for error in line_form.percentage.errors %}
+                                <div class="invalid-feedback d-block">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="{{ line_form.fixed_amount.id_for_label }}"
+                                   class="form-label">
+                                Importe fijo (€)
+                            </label>
+                            {{ line_form.fixed_amount }}
+                            {% for error in line_form.fixed_amount.errors %}
+                                <div class="invalid-feedback d-block">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+
+                    </div>
+                </div>
+            {% endfor %}
+
+            <div class="form-text">
+                Para vencimientos porcentuales, la suma debe ser exactamente
+                del 100 %. No mezcles porcentajes e importes fijos dentro
+                de la misma condición.
+            </div>
+
+        </div>
+    </div>
+
+    <div class="d-flex flex-wrap justify-content-end gap-2 mb-4">
+        <a href="{% url 'payment_term_list' %}"
+           class="btn btn-outline-secondary">
+            Cancelar
+        </a>
+        <button type="submit" class="btn btn-primary">
+            {{ submit_label }}
+        </button>
+    </div>
+
+</form>
+
+{% endblock %}

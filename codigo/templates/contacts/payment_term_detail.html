@@ -1,0 +1,215 @@
+
+{% extends "base.html" %}
+
+{% block title %}{{ payment_term.name }} | Condiciones de pago | MiProyecto ERP{% endblock %}
+
+{% block content %}
+
+<div class="page-heading">
+    <div>
+        <div class="page-eyebrow">GESTIÓN COMERCIAL / CONDICIONES DE PAGO</div>
+        <h1 class="page-title">{{ payment_term.name }}</h1>
+        <p class="page-subtitle">
+            Detalle de la condición de pago y distribución de vencimientos.
+        </p>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{% url 'payment_term_list' %}"
+           class="btn btn-outline-secondary btn-lg">
+            Volver al listado
+        </a>
+
+        <a href="{% url 'payment_term_edit' payment_term.pk %}"
+           class="btn btn-primary btn-lg">
+            Editar condición
+        </a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+
+    <div class="col-md-6 col-xl-4">
+        <div class="summary-card">
+            <div class="summary-icon summary-icon-blue">€</div>
+            <div>
+                <span class="summary-label">Vencimientos</span>
+                <strong class="summary-value">{{ lines|length }}</strong>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-xl-4">
+        <div class="summary-card">
+            <div class="summary-icon summary-icon-blue">✓</div>
+            <div>
+                <span class="summary-label">Estado</span>
+                <strong class="summary-value">
+                    {% if payment_term.active %}
+                        Activa
+                    {% else %}
+                        Inactiva
+                    {% endif %}
+                </strong>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<div class="card erp-card mb-4">
+    <div class="card-header erp-card-header">
+        <div>
+            <h2 class="section-title">Datos de la condición</h2>
+            <p class="section-description mb-0">
+                Información general.
+            </p>
+        </div>
+    </div>
+
+    <div class="card-body">
+        <div class="row g-3">
+
+            <div class="col-md-6">
+                <span class="text-muted small d-block">Nombre</span>
+                <strong>{{ payment_term.name }}</strong>
+            </div>
+
+            <div class="col-md-6">
+                <span class="text-muted small d-block">Estado</span>
+                {% if payment_term.active %}
+                    <span class="status-pill status-active">Activa</span>
+                {% else %}
+                    <span class="status-pill status-inactive">Inactiva</span>
+                {% endif %}
+            </div>
+
+            <div class="col-12">
+                <span class="text-muted small d-block">Descripción</span>
+                <span>{{ payment_term.description|default:"Sin descripción"|linebreaksbr }}</span>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<div class="card erp-card mb-4">
+    <div class="card-header erp-card-header">
+        <div>
+            <h2 class="section-title">Calendario de vencimientos</h2>
+            <p class="section-description mb-0">
+                Distribución de los importes y fechas de pago.
+            </p>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle erp-table mb-0">
+            <thead>
+                <tr>
+                    <th>Orden</th>
+                    <th>Cálculo de fecha</th>
+                    <th>Días adicionales</th>
+                    <th>Día fijo</th>
+                    <th class="text-end">Porcentaje</th>
+                    <th class="text-end">Importe fijo</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for line in lines %}
+                <tr>
+                    <td>
+                        <strong>{{ line.sequence }}</strong>
+                    </td>
+
+                    <td>
+                        {{ line.get_calculation_type_display }}
+                    </td>
+
+                    <td>
+                        {% if line.days_after != None %}
+                            {{ line.days_after }} días
+                        {% else %}
+                            —
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        {{ line.fixed_day|default:"—" }}
+                    </td>
+
+                    <td class="text-end">
+                        {% if line.percentage != None %}
+                            {{ line.percentage }} %
+                        {% else %}
+                            —
+                        {% endif %}
+                    </td>
+
+                    <td class="text-end">
+                        {% if line.fixed_amount != None %}
+                            {{ line.fixed_amount }} €
+                        {% else %}
+                            —
+                        {% endif %}
+                    </td>
+                </tr>
+
+                {% empty %}
+                <tr>
+                    <td colspan="6">
+                        <div class="empty-state">
+                            <h3>No hay vencimientos</h3>
+                            <p>
+                                Esta condición todavía no tiene vencimientos configurados.
+                            </p>
+                            <a href="{% url 'payment_term_edit' payment_term.pk %}"
+                               class="btn btn-primary">
+                                Añadir vencimientos
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="d-flex flex-wrap justify-content-between gap-2 mb-4">
+
+    <a href="{% url 'payment_term_list' %}"
+       class="btn btn-outline-secondary">
+        Volver al listado
+    </a>
+
+    <div class="d-flex flex-wrap gap-2">
+
+        <a href="{% url 'payment_term_edit' payment_term.pk %}"
+           class="btn btn-outline-primary">
+            Editar
+        </a>
+
+        <form method="post"
+              action="{% url 'payment_term_toggle_active' payment_term.pk %}">
+            {% csrf_token %}
+
+            {% if payment_term.active %}
+                <button type="submit"
+                        class="btn btn-outline-danger"
+                        onclick="return confirm('¿Deseas desactivar esta condición de pago?');">
+                    Desactivar condición
+                </button>
+            {% else %}
+                <button type="submit"
+                        class="btn btn-outline-success">
+                    Reactivar condición
+                </button>
+            {% endif %}
+        </form>
+
+    </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,6 @@
+python315.zip
+.
+Lib\site-packages
+..\aplicacion
+
+import site
