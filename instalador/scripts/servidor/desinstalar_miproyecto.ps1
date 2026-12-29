@@ -226,12 +226,12 @@ try {
 
     Write-Host "Desinstalando servicios de MiProyectoERP..." -ForegroundColor Cyan
 
-    $WinSW = Join-Path $InstallRoot "servicio\MiProyectoERPService.exe"
-    if (Get-ServiceInfo -Name "MiProyectoERP") {
-        Stop-AndDeleteService -Name "MiProyectoERP" -ExpectedExecutable $WinSW -WinSWExecutable $WinSW
-    }
-
     if ($InstalledMode -ne "cliente") {
+        $WinSW = Join-Path $InstallRoot "servicio\MiProyectoERPService.exe"
+        if (Get-ServiceInfo -Name "MiProyectoERP") {
+            Stop-AndDeleteService -Name "MiProyectoERP" -ExpectedExecutable $WinSW -WinSWExecutable $WinSW
+        }
+
         if ($InstalledEngine -eq "mariadb") {
             $DatabaseService = "MiProyectoERP-MariaDB"
             $DatabaseExecutable = Join-Path $InstallRoot "mariadb\mariadb-11.4.14-winx64\bin\mysqld.exe"
