@@ -742,16 +742,8 @@ catch {
 }
 finally {
 
-    if ($DatabaseStartedByScript) {
-
-        try {
-            Stop-ExistingDatabaseService
-            Write-Host "MariaDB detenida correctamente." -ForegroundColor Green
-        }
-        catch {
-            Write-Warning "No se ha podido detener MariaDB automÃ¡ticamente. Comprueba el servicio."
-        }
-    }
+    # El motor de base de datos debe permanecer encendido tras la recuperación.
+    # No se detiene aquí: la aplicación puede necesitarlo inmediatamente.
 
     $RootPassword = $null
     $AppPassword = $null
