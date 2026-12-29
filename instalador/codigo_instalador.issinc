@@ -699,6 +699,8 @@ var
   DataRoot: String;
   Parameters: String;
   DeleteChoice: Integer;
+  InstalledMode: String;
+  ModeParameter: String;
 begin
   if CurUninstallStep = usUninstall then
   begin
@@ -720,6 +722,16 @@ begin
       Parameters := ' -EliminarDatos'
     else
       RaiseException('Desinstalación cancelada por el usuario.');
+
+    InstalledMode := '';
+    ModeParameter := '';
+    if RegQueryStringValue(
+      HKLM,
+      'Software\MiProyectoERP',
+      'OperationMode',
+      InstalledMode
+    ) then
+      ModeParameter := ' -Modo "' + InstalledMode + '"';
 
     PowerShell :=
       ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe');
