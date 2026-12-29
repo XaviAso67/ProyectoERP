@@ -1,0 +1,60 @@
+name: Validar scripts del instalador
+
+on:
+  push:
+    branches:
+      - main
+      - mejora-instalacion-desinstalacion
+    paths:
+      - "instalador/**/*.ps1"
+      - "instalador/**/*.psm1"
+      - ".github/workflows/validar-instalador.yml"
+  pull_request:
+    paths:
+      - "instalador/**/*.ps1"
+      - "instalador/**/*.psm1"
+      - ".github/workflows/validar-instalador.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  powershell-parser:
+    runs-on: windows-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Validar sintaxis PowerShell
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $Files = Get-ChildItem -LiteralPath "instalador/scripts" -Recurse -File |
+              Where-Object { $_.Extension -in @(".ps1", ".psm1") }
+
+          $Errors = New-Object System.Collections.Generic.List[string]
+
+          foreach ($File in $Files) {
+              $Tokens = $null
+              $ParseErrors = $null
+              [void][System.Management.Automation.Language.Parser]::ParseFile(
+                  $File.FullName,
+                  [ref]$Tokens,
+                  [ref]$ParseErrors
+              )
+
+              foreach ($ParseError in $ParseErrors) {
+                  $Errors.Add(("{0}:{1}:{2}: {3}" -f
+                      $File.FullName,
+                      $ParseError.Extent.StartLineNumber,
+                      $ParseError.Extent.StartColumnNumber,
+                      $ParseError.Message))
+              }
+          }
+
+          if ($Errors.Count -gt 0) {
+              $Errors | ForEach-Object { Write-Error $_ }
+              exit 1
+          }
+
+          Write-Host ("Sintaxis correcta en {0} scripts PowerShell." -f $Files.Count)
