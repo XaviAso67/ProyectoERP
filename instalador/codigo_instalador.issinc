@@ -751,6 +751,7 @@ begin
       ScriptPath +
       '" -InstallRoot "' + ExpandConstant('{app}') +
       '" -DataRoot "' + DataRoot + '"' +
+      ModeParameter +
       Parameters,
       ExpandConstant('{app}'),
       SW_HIDE,
