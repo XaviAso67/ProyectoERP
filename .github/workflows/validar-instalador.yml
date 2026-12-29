@@ -110,7 +110,7 @@ jobs:
               "/SUPPRESSMSGBOXES",
               "/NORESTART",
               "/SP-",
-              "/DIR=$InstallDir"
+              "/DIR=`"$InstallDir`""
           ) -Wait -PassThru
 
           if ($Process.ExitCode -ne 0) {
