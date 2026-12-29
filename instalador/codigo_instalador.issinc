@@ -693,32 +693,66 @@ procedure CurUninstallStepChanged(
   CurUninstallStep: TUninstallStep
 );
 var
-  OperationMode: String;
+  ResultCode: Integer;
+  PowerShell: String;
+  ScriptPath: String;
+  DataRoot: String;
+  Parameters: String;
+  DeleteChoice: Integer;
 begin
   if CurUninstallStep = usUninstall then
   begin
-    if RegQueryStringValue(
-      HKLM,
-      'Software\MiProyectoERP',
-      'OperationMode',
-      OperationMode
+    DeleteChoice := MsgBox(
+      '¿Deseas eliminar también las bases de datos, documentos y copias de seguridad?' +
+      Chr(13) + Chr(10) + Chr(13) + Chr(10) +
+      'SÍ: eliminar todos los datos empresariales.' +
+      Chr(13) + Chr(10) +
+      'NO: conservar los datos para una futura reinstalación.' +
+      Chr(13) + Chr(10) +
+      'CANCELAR: detener la desinstalación.',
+      mbConfirmation,
+      MB_YESNOCANCEL
+    );
+
+    if DeleteChoice = IDNO then
+      Parameters := ''
+    else if DeleteChoice = IDYES then
+      Parameters := ' -EliminarDatos'
+    else
+      RaiseException('Desinstalación cancelada por el usuario.');
+
+    PowerShell :=
+      ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe');
+    ScriptPath :=
+      ExpandConstant('{app}\scripts\servidor\desinstalar_miproyecto.ps1');
+    DataRoot :=
+      ExpandConstant('{commonappdata}\MiProyectoERP');
+
+    if not FileExists(ScriptPath) then
+      RaiseException(
+        'No se encuentra el script de desinstalación segura: ' + ScriptPath
+      );
+
+    if not Exec(
+      PowerShell,
+      '-NoProfile -ExecutionPolicy Bypass -File "' +
+      ScriptPath +
+      '" -InstallRoot "' + ExpandConstant('{app}') +
+      '" -DataRoot "' + DataRoot + '"' +
+      Parameters,
+      ExpandConstant('{app}'),
+      SW_HIDE,
+      ewWaitUntilTerminated,
+      ResultCode
     ) then
-    begin
-      if (OperationMode = 'monopuesto') or
-         (OperationMode = 'servidor') then
-      begin
-        RemoveApplicationService();
-      end;
+      RaiseException('No se pudo iniciar la desinstalación de servicios.');
 
-      if OperationMode = 'servidor' then
-        RemoveServerFirewallRule();
-    end;
-
-    {
-      Se conserva el servicio MariaDB/MySQL.
-      Se conservan los datos de las bases de datos.
-      No se detiene ni elimina el motor de base de datos.
-    }
+    if ResultCode <> 0 then
+      RaiseException(
+        'La desinstalación no pudo retirar todos los servicios. Código: ' +
+        IntToStr(ResultCode) +
+        '. No se continuará para evitar dejar servicios huérfanos.'
+      );
 
     RegDeleteKeyIncludingSubkeys(
       HKLM,
