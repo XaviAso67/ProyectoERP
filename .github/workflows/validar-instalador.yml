@@ -1,4 +1,4 @@
-name: Validar scripts del instalador
+name: Validar instalador MiProyectoERP
 
 on:
   push:
@@ -6,13 +6,11 @@ on:
       - main
       - mejora-instalacion-desinstalacion
     paths:
-      - "instalador/**/*.ps1"
-      - "instalador/**/*.psm1"
+      - "instalador/**"
       - ".github/workflows/validar-instalador.yml"
   pull_request:
     paths:
-      - "instalador/**/*.ps1"
-      - "instalador/**/*.psm1"
+      - "instalador/**"
       - ".github/workflows/validar-instalador.yml"
 
 permissions:
@@ -24,6 +22,8 @@ jobs:
     steps:
       - name: Descargar repositorio
         uses: actions/checkout@v4
+        with:
+          lfs: true
 
       - name: Validar sintaxis PowerShell
         shell: pwsh
@@ -58,3 +58,68 @@ jobs:
           }
 
           Write-Host ("Sintaxis correcta en {0} scripts PowerShell." -f $Files.Count)
+
+  compile-innosetup:
+    runs-on: windows-latest
+    steps:
+      - name: Descargar repositorio y objetos Git LFS
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Comprobar que los payloads no son punteros LFS
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $Required = @(
+              "instalador/payload/aplicacion/manage.py",
+              "instalador/payload/python/python.exe",
+              "instalador/payload/servicio/MiProyectoERPService.exe",
+              "instalador/payload/mariadb/mariadb-11.4.14-winx64/bin/mysqld.exe",
+              "instalador/payload/mysql-reducido/mysql-8.4.13.1-winx64/bin/mysqld.exe"
+          )
+          foreach ($Path in $Required) {
+              if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
+                  throw "Falta un archivo de payload: $Path"
+              }
+              $FirstLine = Get-Content -LiteralPath $Path -TotalCount 1 -ErrorAction SilentlyContinue
+              if ($FirstLine -eq "version https://git-lfs.github.com/spec/v1") {
+                  throw "El archivo sigue siendo un puntero Git LFS: $Path"
+              }
+          }
+
+      - name: Instalar Inno Setup 7
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          choco install innosetup --yes --no-progress
+          if ($LASTEXITCODE -ne 0) {
+              throw "No se pudo instalar Inno Setup mediante Chocolatey."
+          }
+
+      - name: Compilar instalador
+        shell: pwsh
+        working-directory: instalador
+        run: |
+          $ErrorActionPreference = "Stop"
+          $Candidates = @(
+              "$env:ProgramFiles(x86)\Inno Setup 7\ISCC.exe",
+              "$env:ProgramFiles\Inno Setup 7\ISCC.exe"
+          )
+          $Compiler = $Candidates | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
+          if (-not $Compiler) {
+              throw "No se encuentra ISCC.exe de Inno Setup 7."
+          }
+          & $Compiler /Qp "MiProyectoERP.iss"
+          if ($LASTEXITCODE -ne 0) {
+              throw "La compilación de MiProyectoERP.iss ha fallado. Código: $LASTEXITCODE"
+          }
+          $Output = Join-Path (Get-Location) "salida\MiProyectoERP-Setup.exe"
+          if (-not (Test-Path -LiteralPath $Output -PathType Leaf)) {
+              throw "Inno Setup terminó sin generar el ejecutable esperado."
+          }
+          $Info = Get-Item -LiteralPath $Output
+          if ($Info.Length -lt 50MB) {
+              throw "El instalador generado parece incompleto: $($Info.Length) bytes."
+          }
+          Write-Host ("Compilación correcta: {0:N0} bytes" -f $Info.Length)
