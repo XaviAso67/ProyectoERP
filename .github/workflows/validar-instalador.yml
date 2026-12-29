@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - mejora-instalacion-desinstalacion
+      - revision-instalador-ci
     paths:
       - "instalador/**"
       - ".github/workflows/validar-instalador.yml"
@@ -88,38 +89,70 @@ jobs:
               }
           }
 
-      - name: Instalar Inno Setup 7
+      - name: Instalar Inno Setup 7.1.1 oficial
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          choco install innosetup --yes --no-progress
-          if ($LASTEXITCODE -ne 0) {
-              throw "No se pudo instalar Inno Setup mediante Chocolatey."
+          $Version = "7.1.1"
+          $Installer = Join-Path $env:RUNNER_TEMP "innosetup-$Version-x64.exe"
+          $Url = "https://github.com/jrsoftware/issrc/releases/download/is-7_1_1/innosetup-7.1.1-x64.exe"
+          $ExpectedSha256 = "8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0"
+
+          Invoke-WebRequest -Uri $Url -OutFile $Installer
+          $ActualSha256 = (Get-FileHash -LiteralPath $Installer -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($ActualSha256 -ne $ExpectedSha256) {
+              throw "El SHA-256 del instalador oficial de Inno Setup 7.1.1 no coincide."
           }
+
+          $InstallDir = Join-Path $env:ProgramFiles "Inno Setup 7"
+          $Process = Start-Process -FilePath $Installer -ArgumentList @(
+              "/VERYSILENT",
+              "/SUPPRESSMSGBOXES",
+              "/NORESTART",
+              "/SP-",
+              "/DIR=$InstallDir"
+          ) -Wait -PassThru
+
+          if ($Process.ExitCode -ne 0) {
+              throw "La instalación de Inno Setup 7.1.1 terminó con código $($Process.ExitCode)."
+          }
+
+          $Compiler = Join-Path $InstallDir "ISCC.exe"
+          if (-not (Test-Path -LiteralPath $Compiler -PathType Leaf)) {
+              throw "No se ha instalado el compilador oficial Inno Setup 7.1.1."
+          }
+          Write-Host "Inno Setup 7.1.1 instalado y verificado por SHA-256."
 
       - name: Compilar instalador
         shell: pwsh
         working-directory: instalador
         run: |
           $ErrorActionPreference = "Stop"
-          $Candidates = @(
-              "$env:ProgramFiles(x86)\Inno Setup 7\ISCC.exe",
-              "$env:ProgramFiles\Inno Setup 7\ISCC.exe"
-          )
-          $Compiler = $Candidates | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
-          if (-not $Compiler) {
-              throw "No se encuentra ISCC.exe de Inno Setup 7."
+          $Compiler = Join-Path $env:ProgramFiles "Inno Setup 7\ISCC.exe"
+          if (-not (Test-Path -LiteralPath $Compiler -PathType Leaf)) {
+              throw "No se encuentra ISCC.exe de Inno Setup 7.1.1."
           }
+
           & $Compiler /Qp "MiProyectoERP.iss"
           if ($LASTEXITCODE -ne 0) {
               throw "La compilación de MiProyectoERP.iss ha fallado. Código: $LASTEXITCODE"
           }
+
           $Output = Join-Path (Get-Location) "salida\MiProyectoERP-Setup.exe"
           if (-not (Test-Path -LiteralPath $Output -PathType Leaf)) {
               throw "Inno Setup terminó sin generar el ejecutable esperado."
           }
+
           $Info = Get-Item -LiteralPath $Output
           if ($Info.Length -lt 50MB) {
               throw "El instalador generado parece incompleto: $($Info.Length) bytes."
           }
           Write-Host ("Compilación correcta: {0:N0} bytes" -f $Info.Length)
+
+      - name: Publicar ejecutable compilado
+        uses: actions/upload-artifact@v4
+        with:
+          name: MiProyectoERP-Setup
+          path: instalador/salida/MiProyectoERP-Setup.exe
+          if-no-files-found: error
+          retention-days: 14
