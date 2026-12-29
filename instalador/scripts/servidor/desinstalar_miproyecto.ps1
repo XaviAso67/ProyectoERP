@@ -6,6 +6,9 @@ param(
     [Parameter(Mandatory = $true)]
     [string]$DataRoot,
 
+    [ValidateSet("monopuesto", "servidor", "cliente")]
+    [string]$Modo,
+
     [switch]$EliminarDatos
 )
 
@@ -107,6 +110,62 @@ function Stop-AndDeleteService {
     Write-Host "Servicio eliminado: $Name" -ForegroundColor Green
 }
 
+function Get-InstalledModeAndEngine {
+    param([string]$RequestedMode)
+
+    $ConfigFile = Join-Path $DataRoot "erp.json"
+    $ClientConfigFile = Join-Path $DataRoot "servidor.json"
+
+    if (-not [string]::IsNullOrWhiteSpace($RequestedMode)) {
+        $ResolvedMode = $RequestedMode
+    }
+    elseif (Test-Path -LiteralPath $ConfigFile -PathType Leaf) {
+        $StoredConfig = Get-Content -LiteralPath $ConfigFile -Raw | ConvertFrom-Json -ErrorAction Stop
+        $ResolvedMode = [string]$StoredConfig.modo
+    }
+    elseif (Test-Path -LiteralPath $ClientConfigFile -PathType Leaf) {
+        $ResolvedMode = "cliente"
+    }
+    else {
+        throw "No se puede identificar la modalidad instalada: faltan erp.json y servidor.json. No se retirará ningún servicio."
+    }
+
+    if ($ResolvedMode -notin @("monopuesto", "servidor", "cliente")) {
+        throw "La modalidad guardada no es válida: $ResolvedMode"
+    }
+
+    $ResolvedEngine = $null
+    if ($ResolvedMode -ne "cliente") {
+        if (-not (Test-Path -LiteralPath $ConfigFile -PathType Leaf)) {
+            throw "Falta erp.json. No se puede identificar con seguridad el motor de base de datos."
+        }
+
+        if ($null -eq $StoredConfig) {
+            $StoredConfig = Get-Content -LiteralPath $ConfigFile -Raw | ConvertFrom-Json -ErrorAction Stop
+        }
+
+        $ResolvedEngine = [string]$StoredConfig.motor
+        $ExpectedService = if ($ResolvedEngine -eq "mariadb") {
+            "MiProyectoERP-MariaDB"
+        }
+        elseif ($ResolvedEngine -eq "mysql") {
+            "MiProyectoERP-MySQL"
+        }
+        else {
+            throw "El motor guardado en erp.json no es válido: $ResolvedEngine"
+        }
+
+        if ([string]$StoredConfig.servicio_base_datos -ne $ExpectedService) {
+            throw "El servicio de base de datos de erp.json no coincide con el motor guardado."
+        }
+    }
+
+    return @{
+        Mode = $ResolvedMode
+        Engine = $ResolvedEngine
+    }
+}
+
 function Remove-ServerFirewallRule {
     & "$env:SystemRoot\System32\netsh.exe" advfirewall firewall delete rule "name=MiProyectoERP-Servidor-TCP" | Out-Null
     if ($LASTEXITCODE -ne 0) {
@@ -155,6 +214,15 @@ try {
         throw "DataRoot no coincide con la ubicación oficial de MiProyectoERP."
     }
 
+    $Installation = Get-InstalledModeAndEngine -RequestedMode $Modo
+    $InstalledMode = [string]$Installation.Mode
+    $InstalledEngine = [string]$Installation.Engine
+
+    Write-Host "Modalidad detectada: $InstalledMode" -ForegroundColor Cyan
+    if ($InstalledEngine) {
+        Write-Host "Motor detectado: $InstalledEngine" -ForegroundColor Cyan
+    }
+
     Write-Host "Desinstalando servicios de MiProyectoERP..." -ForegroundColor Cyan
 
     $WinSW = Join-Path $InstallRoot "servicio\MiProyectoERPService.exe"
@@ -162,23 +230,33 @@ try {
         Stop-AndDeleteService -Name "MiProyectoERP" -ExpectedExecutable $WinSW -WinSWExecutable $WinSW
     }
 
-    $MariaDB = Join-Path $InstallRoot "mariadb\mariadb-11.4.14-winx64\bin\mysqld.exe"
-    if (Get-ServiceInfo -Name "MiProyectoERP-MariaDB") {
-        Stop-AndDeleteService -Name "MiProyectoERP-MariaDB" -ExpectedExecutable $MariaDB
+    if ($InstalledMode -ne "cliente") {
+        if ($InstalledEngine -eq "mariadb") {
+            $DatabaseService = "MiProyectoERP-MariaDB"
+            $DatabaseExecutable = Join-Path $InstallRoot "mariadb\mariadb-11.4.14-winx64\bin\mysqld.exe"
+        }
+        else {
+            $DatabaseService = "MiProyectoERP-MySQL"
+            $DatabaseExecutable = Join-Path $InstallRoot "mysql\mysql-8.4.13.1-winx64\bin\mysqld.exe"
+        }
+
+        if (Get-ServiceInfo -Name $DatabaseService) {
+            Stop-AndDeleteService -Name $DatabaseService -ExpectedExecutable $DatabaseExecutable
+        }
+    }
+    else {
+        Write-Host "Modalidad cliente: no se buscarán ni modificarán servicios de base de datos."
     }
 
-    $MySQL = Join-Path $InstallRoot "mysql\mysql-8.4.13.1-winx64\bin\mysqld.exe"
-    if (Get-ServiceInfo -Name "MiProyectoERP-MySQL") {
-        Stop-AndDeleteService -Name "MiProyectoERP-MySQL" -ExpectedExecutable $MySQL
+    if ($InstalledMode -eq "servidor") {
+        Remove-ServerFirewallRule
     }
-
-    Remove-ServerFirewallRule
 
     if ($EliminarDatos) {
         Remove-DataDirectorySafely -Path $DataRoot
     }
     else {
-        Write-Host "Los datos empresariales se conservan en: $DataRoot" -ForegroundColor Green
+        Write-Host "Se conserva íntegra la carpeta de datos, incluida la configuración y las credenciales: $DataRoot" -ForegroundColor Green
     }
 
     Write-Host "Desinstalación de servicios completada." -ForegroundColor Green
