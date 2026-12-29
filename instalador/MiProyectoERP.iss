@@ -197,7 +197,7 @@ Source: "configuracion\*"; \
 
 Source: "payload\mariadb\*"; \
     DestDir: "{app}\mariadb"; \
-    Flags: ignoreversion recursesubdirs createallsubdirs uninsneveruninstall; \
+    Flags: ignoreversion recursesubdirs createallsubdirs; \
     Tasks: mariadb
 
 
@@ -208,7 +208,7 @@ Source: "payload\mariadb\*"; \
 
 Source: "payload\mysql-reducido\*"; \
     DestDir: "{app}\mysql"; \
-    Flags: ignoreversion recursesubdirs createallsubdirs uninsneveruninstall; \
+    Flags: ignoreversion recursesubdirs createallsubdirs; \
     Tasks: mysql
 
 
