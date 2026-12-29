@@ -115,6 +115,7 @@ function Get-InstalledModeAndEngine {
 
     $ConfigFile = Join-Path $DataRoot "erp.json"
     $ClientConfigFile = Join-Path $DataRoot "servidor.json"
+    $StoredConfig = $null
 
     if (-not [string]::IsNullOrWhiteSpace($RequestedMode)) {
         $ResolvedMode = $RequestedMode
