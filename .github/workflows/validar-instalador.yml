@@ -20,7 +20,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: validar-instalador-${{ github.ref }}
+  # Push y pull_request de una misma rama comparten grupo y no duplican
+  # descargas LFS ni compilaciones para el mismo commit.
+  group: validar-instalador-${{ github.event.pull_request.head.ref || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
