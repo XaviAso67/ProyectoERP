@@ -115,56 +115,68 @@ function Get-InstalledModeAndEngine {
 
     $ConfigFile = Join-Path $DataRoot "erp.json"
     $ClientConfigFile = Join-Path $DataRoot "servidor.json"
-    $StoredConfig = $null
+    $EnvFile = Join-Path $DataRoot ".env"
+    $HasServerConfig = Test-Path -LiteralPath $ConfigFile -PathType Leaf
+    $HasClientConfig = Test-Path -LiteralPath $ClientConfigFile -PathType Leaf
 
-    if (-not [string]::IsNullOrWhiteSpace($RequestedMode)) {
-        $ResolvedMode = $RequestedMode
+    if ($HasServerConfig -and $HasClientConfig) {
+        throw "Hay configuración de cliente y de servidor en la misma carpeta de datos. No se modificará ningún servicio."
     }
-    elseif (Test-Path -LiteralPath $ConfigFile -PathType Leaf) {
+
+    if ($HasServerConfig) {
         $StoredConfig = Get-Content -LiteralPath $ConfigFile -Raw | ConvertFrom-Json -ErrorAction Stop
         $ResolvedMode = [string]$StoredConfig.modo
-    }
-    elseif (Test-Path -LiteralPath $ClientConfigFile -PathType Leaf) {
-        $ResolvedMode = "cliente"
-    }
-    else {
-        throw "No se puede identificar la modalidad instalada: faltan erp.json y servidor.json. No se retirará ningún servicio."
-    }
 
-    if ($ResolvedMode -notin @("monopuesto", "servidor", "cliente")) {
-        throw "La modalidad guardada no es válida: $ResolvedMode"
-    }
-
-    $ResolvedEngine = $null
-    if ($ResolvedMode -ne "cliente") {
-        if (-not (Test-Path -LiteralPath $ConfigFile -PathType Leaf)) {
-            throw "Falta erp.json. No se puede identificar con seguridad el motor de base de datos."
+        if ($ResolvedMode -notin @("monopuesto", "servidor")) {
+            throw "La modalidad de erp.json no es válida: $ResolvedMode"
         }
 
-        if ($null -eq $StoredConfig) {
-            $StoredConfig = Get-Content -LiteralPath $ConfigFile -Raw | ConvertFrom-Json -ErrorAction Stop
+        if (-not [string]::IsNullOrWhiteSpace($RequestedMode) -and $RequestedMode -ne $ResolvedMode) {
+            throw "El modo del registro ($RequestedMode) no coincide con erp.json ($ResolvedMode). No se retirará ningún servicio."
         }
 
-        $ResolvedEngine = [string]$StoredConfig.motor
-        $ExpectedService = if ($ResolvedEngine -eq "mariadb") {
-            "MiProyectoERP-MariaDB"
-        }
-        elseif ($ResolvedEngine -eq "mysql") {
-            "MiProyectoERP-MySQL"
-        }
-        else {
-            throw "El motor guardado en erp.json no es válido: $ResolvedEngine"
+        if (-not (Test-Path -LiteralPath $EnvFile -PathType Leaf)) {
+            throw "Falta .env en una instalación de servidor. No se retirará ningún servicio."
         }
 
+        $EnvEngineLine = Get-Content -LiteralPath $EnvFile |
+            Where-Object { $_ -match '^\s*DB_ENGINE\s*=' } |
+            Select-Object -Last 1
+        $EnvEngine = if ($EnvEngineLine) {
+            (($EnvEngineLine -split "=", 2)[1]).Trim().Trim('"').Trim("'").ToLowerInvariant()
+        } else { "" }
+
+        $ResolvedEngine = ([string]$StoredConfig.motor).ToLowerInvariant()
+        if ($ResolvedEngine -notin @("mariadb", "mysql") -or $EnvEngine -ne $ResolvedEngine) {
+            throw "El motor de .env no coincide con erp.json. No se retirará ningún servicio."
+        }
+
+        $ExpectedService = if ($ResolvedEngine -eq "mariadb") { "MiProyectoERP-MariaDB" } else { "MiProyectoERP-MySQL" }
         if ([string]$StoredConfig.servicio_base_datos -ne $ExpectedService) {
-            throw "El servicio de base de datos de erp.json no coincide con el motor guardado."
+            throw "El servicio de base de datos de erp.json no coincide con el motor."
         }
+
+        return @{ Mode = $ResolvedMode; Engine = $ResolvedEngine }
     }
 
-    return @{
-        Mode = $ResolvedMode
-        Engine = $ResolvedEngine
+    if ($HasClientConfig) {
+        if (-not [string]::IsNullOrWhiteSpace($RequestedMode) -and $RequestedMode -ne "cliente") {
+            throw "El modo del registro ($RequestedMode) no coincide con la configuración de cliente."
+        }
+
+        $ServerArtifacts = (Test-Path -LiteralPath $EnvFile -PathType Leaf) -or
+            ($null -ne (Get-ServiceInfo -Name "MiProyectoERP")) -or
+            ($null -ne (Get-ServiceInfo -Name "MiProyectoERP-MariaDB")) -or
+            ($null -ne (Get-ServiceInfo -Name "MiProyectoERP-MySQL"))
+
+        if ($ServerArtifacts) {
+            throw "La configuración de cliente comparte equipo con datos o servicios de servidor. No se modificará la instalación."
+        }
+
+        return @{ Mode = "cliente"; Engine = $null }
     }
+
+    throw "No se puede identificar la modalidad instalada: faltan erp.json y servidor.json. No se retirará ningún servicio."
 }
 
 function Remove-PublicDesktopShortcut {
@@ -227,8 +239,12 @@ try {
     Assert-Administrator
 
     $ExpectedDataRoot = [System.IO.Path]::GetFullPath((Join-Path $env:ProgramData "MiProyectoERP")).TrimEnd('\')
+    $ExpectedInstallRoot = [System.IO.Path]::GetFullPath((Join-Path $env:ProgramFiles "MiProyectoERP")).TrimEnd('\')
     if (-not [string]::Equals($DataRoot, $ExpectedDataRoot, [System.StringComparison]::OrdinalIgnoreCase)) {
         throw "DataRoot no coincide con la ubicación oficial de MiProyectoERP."
+    }
+    if (-not [string]::Equals($InstallRoot, $ExpectedInstallRoot, [System.StringComparison]::OrdinalIgnoreCase)) {
+        throw "InstallRoot no coincide con la ubicación oficial de MiProyectoERP."
     }
 
     $Installation = Get-InstalledModeAndEngine -RequestedMode $Modo
