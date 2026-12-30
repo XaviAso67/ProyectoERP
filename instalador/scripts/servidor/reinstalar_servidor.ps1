@@ -136,6 +136,20 @@ try {
     if (-not (Test-Path -LiteralPath $winsw -PathType Leaf)) { throw "No se encuentra WinSW en la instalación." }
     if (-not (Test-Path -LiteralPath (Join-Path $engineRoot "bin\mysqld.exe") -PathType Leaf)) { throw "No se encuentra el motor seleccionado en InstallRoot." }
 
+    # Detener y verificar la aplicación antes de reconstruir el servicio DB o crear
+    # la copia previa. Así se evita que el ERP siga escribiendo mientras se respalda.
+    $appSvcBeforeBackup = Get-CimInstance Win32_Service -Filter "Name='MiProyectoERP'" -ErrorAction Stop
+    if ($null -ne $appSvcBeforeBackup) {
+        $actualAppBeforeBackup = Get-ExeFromService ([string]$appSvcBeforeBackup.PathName)
+        if (-not [string]::Equals($actualAppBeforeBackup,[IO.Path]::GetFullPath($winsw),[StringComparison]::OrdinalIgnoreCase)) {
+            throw "MiProyectoERP apunta a otro ejecutable; no se modificará."
+        }
+        if ($appSvcBeforeBackup.State -ne "Stopped") {
+            Stop-Service -Name "MiProyectoERP" -Force -ErrorAction Stop
+            (Get-Service "MiProyectoERP").WaitForStatus([ServiceProcess.ServiceControllerStatus]::Stopped,[TimeSpan]::FromSeconds(45))
+        }
+    }
+
     Write-Host "Instalación existente validada: $engine / $mode." -ForegroundColor Cyan
     Invoke-Script (Join-Path $serverScripts "reconstruir_servicio_base_datos.ps1") @("-Motor",$engine,"-InstallRoot",$InstallRoot,"-DataRoot",$DataRoot)
     $backup = Backup-Database $engine $engineRoot (Join-Path $DataRoot "backups") $e
