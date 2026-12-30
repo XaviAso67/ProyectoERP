@@ -167,6 +167,22 @@ function Get-InstalledModeAndEngine {
     }
 }
 
+function Remove-PublicDesktopShortcut {
+    $ShortcutPath = Join-Path $env:PUBLIC "Desktop\MiProyecto ERP.lnk"
+
+    if (-not (Test-Path -LiteralPath $ShortcutPath -PathType Leaf)) {
+        Write-Host "No hay acceso directo público que retirar."
+        return
+    }
+
+    Remove-Item -LiteralPath $ShortcutPath -Force -ErrorAction Stop
+    if (Test-Path -LiteralPath $ShortcutPath) {
+        throw "No se pudo retirar el acceso directo público de MiProyecto ERP."
+    }
+
+    Write-Host "Acceso directo público eliminado." -ForegroundColor Green
+}
+
 function Remove-ServerFirewallRule {
     & "$env:SystemRoot\System32\netsh.exe" advfirewall firewall delete rule "name=MiProyectoERP-Servidor-TCP" | Out-Null
     if ($LASTEXITCODE -ne 0) {
@@ -252,6 +268,8 @@ try {
     if ($InstalledMode -eq "servidor") {
         Remove-ServerFirewallRule
     }
+
+    Remove-PublicDesktopShortcut
 
     if ($EliminarDatos) {
         Remove-DataDirectorySafely -Path $DataRoot
