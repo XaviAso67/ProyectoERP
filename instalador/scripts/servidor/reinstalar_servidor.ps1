@@ -50,7 +50,7 @@ function Backup-Database([string]$Engine, [string]$EngineRoot, [string]$BackupDi
     }
     $secretDir = Join-Path (Split-Path -Parent $BackupDir) "secrets"
     $cnf = Join-Path $secretDir ("reinstalacion-" + [Guid]::NewGuid().ToString("N") + ".cnf")
-    $out = Join-Path $BackupDir ("pre-reinstalacion-" + (Get-Date -Format "yyyyMMdd-HHmmss") + ".sql")
+    $out = Join-Path $BackupDir ("pre-reinstalacion-" + (Get-Date -Format "yyyyMMdd-HHmmss-fff") + ".sql")
     $nl = [Environment]::NewLine
     $body = "[client]$nl" + "user=$($Env.DB_USER)$nl" + "password=$($Env.DB_PASSWORD)$nl" + "host=$($Env.DB_HOST)$nl" + "port=$($Env.DB_PORT)$nl" + "protocol=tcp$nl"
     try {
@@ -106,6 +106,12 @@ try {
     $mode = ([string]$c.modo).ToLowerInvariant()
     if ($engine -notin @("mariadb","mysql") -or $mode -notin @("monopuesto","servidor")) { throw "Motor o modalidad no válidos en erp.json." }
     if ($e.DB_ENGINE -ne $engine) { throw "DB_ENGINE no coincide entre .env y erp.json." }
+    if ($e.DB_NAME -ne "miproyecto_erp" -or $e.DB_USER -ne "miproyecto_app" -or $e.DB_HOST -ne "127.0.0.1") {
+        throw "DB_NAME, DB_USER o DB_HOST no coinciden con la configuración soportada de MiProyectoERP."
+    }
+    if ($c.data_root -and -not [string]::Equals([IO.Path]::GetFullPath([string]$c.data_root),$DataRoot,[StringComparison]::OrdinalIgnoreCase)) {
+        throw "data_root de erp.json no coincide con DataRoot."
+    }
     if ($e.ERP_DATA_DIR -and -not [string]::Equals([IO.Path]::GetFullPath($e.ERP_DATA_DIR),$DataRoot,[StringComparison]::OrdinalIgnoreCase)) { throw "ERP_DATA_DIR no coincide con DataRoot." }
     $dbService = if ($engine -eq "mariadb") { "MiProyectoERP-MariaDB" } else { "MiProyectoERP-MySQL" }
     if ($c.servicio_base_datos -ne $dbService) { throw "El servicio de base de datos no coincide con el motor." }
