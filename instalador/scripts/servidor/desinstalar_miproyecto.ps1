@@ -272,6 +272,18 @@ try {
     Remove-PublicDesktopShortcut
 
     if ($EliminarDatos) {
+        if ($InstalledMode -eq "cliente") {
+            $ServerDataExists =
+                (Test-Path -LiteralPath (Join-Path $DataRoot ".env") -PathType Leaf) -or
+                (Test-Path -LiteralPath (Join-Path $DataRoot "erp.json") -PathType Leaf) -or
+                ($null -ne (Get-ServiceInfo -Name "MiProyectoERP")) -or
+                ($null -ne (Get-ServiceInfo -Name "MiProyectoERP-MariaDB")) -or
+                ($null -ne (Get-ServiceInfo -Name "MiProyectoERP-MySQL"))
+
+            if ($ServerDataExists) {
+                throw "Se ha detectado una instalación monopuesto o servidor en esta carpeta de datos. El desinstalador cliente no puede eliminarla."
+            }
+        }
         Remove-DataDirectorySafely -Path $DataRoot
     }
     else {
