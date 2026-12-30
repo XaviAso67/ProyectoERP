@@ -151,8 +151,8 @@ try {
         Push-Location (Split-Path -Parent $winsw)
         try {
             & $winsw uninstall
+            $appServiceWasRemoved = ($null -eq (Get-CimInstance Win32_Service -Filter "Name='MiProyectoERP'" -ErrorAction SilentlyContinue))
             if ($LASTEXITCODE -ne 0) { throw "WinSW no pudo retirar temporalmente MiProyectoERP." }
-            $appServiceWasRemoved = $true
         } finally { Pop-Location }
         for ($i=0; $i -lt 30; $i++) {
             if (-not (Get-CimInstance Win32_Service -Filter "Name='MiProyectoERP'" -ErrorAction SilentlyContinue)) { break }
@@ -218,7 +218,7 @@ catch {
             Write-Warning "Se ha recuperado el registro del servicio web. Permanece detenido; revisa el error anterior antes de volver a iniciarlo."
         }
         catch {
-            Write-Error "ATENCIÓN: no se pudo recuperar el registro del servicio MiProyectoERP: $($_.Exception.Message)"
+            Write-Warning "ATENCIÓN: no se pudo recuperar el registro del servicio MiProyectoERP: $($_.Exception.Message)"
         }
     }
 
