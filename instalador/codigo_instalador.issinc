@@ -525,7 +525,7 @@ begin
     Parameters :=
       '-NoProfile -ExecutionPolicy Bypass -File "' + ScriptPath +
       '" -InstallRoot "' + ExpandConstant('{app}') +
-      '" -DataRoot "' + ExpandConstant('{commonappdata}\\MiProyectoERP') + '"'
+      '" -DataRoot "' + ExpandConstant('{commonappdata}\MiProyectoERP') + '"'
   else
     Parameters :=
       '-NoProfile -ExecutionPolicy Bypass -File "' + ScriptPath +
@@ -533,7 +533,7 @@ begin
       ' -PuertoBaseDatos ' + DatabasePort +
       ' -PuertoAplicacion ' + ApplicationPort +
       ' -InstallRoot "' + ExpandConstant('{app}') +
-      '" -DataRoot "' + ExpandConstant('{commonappdata}\\MiProyectoERP') + '"';
+      '" -DataRoot "' + ExpandConstant('{commonappdata}\MiProyectoERP') + '"';
 
   if not Exec(
     PowerShell,
