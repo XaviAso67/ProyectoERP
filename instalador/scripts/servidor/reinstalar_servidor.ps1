@@ -80,7 +80,33 @@ function Backup-Database([string]$Engine, [string]$EngineRoot, [string]$BackupDi
             }
         } finally { $reader.Dispose() }
         if (-not $found) { throw "La copia SQL no contiene cabecera o sentencias reconocibles." }
-        Write-Host "Copia previa verificada: $out ($($item.Length) bytes)." -ForegroundColor Green
+
+        # Registrar integridad y procedencia sin incluir credenciales.
+        $hash = (Get-FileHash -LiteralPath $out -Algorithm SHA256).Hash.ToLowerInvariant()
+        $manifestPath = "$out.json"
+        $manifest = [ordered]@{
+            formato = 1
+            fecha_utc = [DateTime]::UtcNow.ToString("o")
+            motor = $Engine
+            base_datos = [string]$Env.DB_NAME
+            archivo_sql = [IO.Path]::GetFileName($out)
+            tamano_bytes = [long]$item.Length
+            sha256 = $hash
+        }
+        [IO.File]::WriteAllText(
+            $manifestPath,
+            ($manifest | ConvertTo-Json -Depth 3),
+            (New-Object System.Text.UTF8Encoding($false))
+        )
+
+        $manifestCheck = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -ErrorAction Stop
+        $hashCheck = (Get-FileHash -LiteralPath $out -Algorithm SHA256).Hash.ToLowerInvariant()
+        if ($manifestCheck.sha256 -ne $hash -or $hashCheck -ne $hash -or [long]$manifestCheck.tamano_bytes -ne $item.Length) {
+            throw "No se ha podido verificar el manifiesto de integridad de la copia SQL."
+        }
+
+        Write-Host "Copia previa verificada: $out ($($item.Length) bytes). SHA-256: $hash" -ForegroundColor Green
+        Write-Host "Manifiesto de integridad: $manifestPath"
         return $out
     }
     finally {
