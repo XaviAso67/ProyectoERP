@@ -255,11 +255,30 @@ var
 begin
   Result := True;
   IsReinstall := False;
-  if IsClientMode() then Exit;
   EnvFile := ExpandConstant('{commonappdata}\MiProyectoERP\.env');
   ErpFile := ExpandConstant('{commonappdata}\MiProyectoERP\erp.json');
   HasEnv := FileExists(EnvFile);
   HasConfig := FileExists(ErpFile);
+
+  { Un cliente nunca debe instalarse encima de los datos o servicios de un servidor. }
+  if IsClientMode() then
+  begin
+    if HasEnv or HasConfig or
+       ServiceExists('MiProyectoERP') or
+       ServiceExists('MiProyectoERP-MariaDB') or
+       ServiceExists('MiProyectoERP-MySQL') then
+    begin
+      MsgBox(
+        'Este equipo ya contiene una instalación monopuesto o servidor de MiProyecto ERP.' +
+        Chr(13) + Chr(10) +
+        'No se instalará el modo cliente sobre sus datos ni se modificará ningún servicio.',
+        mbCriticalError,
+        MB_OK
+      );
+      Result := False;
+    end;
+    Exit;
+  end;
   if HasEnv or HasConfig then
   begin
     if not (HasEnv and HasConfig) then
