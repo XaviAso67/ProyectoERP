@@ -57,7 +57,12 @@ function Backup-Database([string]$Engine, [string]$EngineRoot, [string]$BackupDi
         [IO.File]::WriteAllText($cnf, $body, (New-Object System.Text.UTF8Encoding($false)))
         & "$env:SystemRoot\System32\icacls.exe" $cnf "/inheritance:r" "/grant:r" "*S-1-5-18:F" "*S-1-5-32-544:F" | Out-Null
         if ($LASTEXITCODE -ne 0) { throw "No se pudo proteger el archivo temporal de credenciales." }
-        & $dump "--defaults-extra-file=$cnf" "--single-transaction" "--quick" "--routines" "--events" "--triggers" "--hex-blob" "--default-character-set=utf8mb4" "--databases" $Env.DB_NAME "--result-file=$out"
+        $dumpArguments = @("--defaults-extra-file=$cnf", "--single-transaction", "--quick", "--routines", "--events", "--triggers", "--hex-blob", "--default-character-set=utf8mb4", "--databases", $Env.DB_NAME, "--result-file=$out")
+        if ($Engine -eq "mysql") {
+            $dumpArguments += "--set-gtid-purged=OFF"
+            $dumpArguments += "--no-tablespaces"
+        }
+        & $dump @dumpArguments
         if ($LASTEXITCODE -ne 0) { throw "Falló la copia de seguridad SQL; código $LASTEXITCODE." }
         if (-not (Test-Path -LiteralPath $out -PathType Leaf)) { throw "No se ha creado la copia SQL." }
         $item = Get-Item -LiteralPath $out
