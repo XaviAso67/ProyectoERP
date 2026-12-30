@@ -163,12 +163,12 @@ Source: "payload\servicio\*"; \
 ; Se instalan en las tres modalidades.
 ; ============================================================
 
-Source: "scripts\\*"; \\
-    DestDir: "{app}\\scripts"; \\
-    Excludes: "servidor\\preparar_reinstalacion.ps1"; \\
+Source: "scripts\*"; \
+    DestDir: "{app}\scripts"; \
+    Excludes: "servidor\preparar_reinstalacion.ps1"; \
     Flags: ignoreversion recursesubdirs createallsubdirs
 
-Source: "scripts\\servidor\\preparar_reinstalacion.ps1"; \\
+Source: "scripts\servidor\preparar_reinstalacion.ps1"; \
     Flags: dontcopy
 
 
