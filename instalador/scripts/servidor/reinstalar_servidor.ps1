@@ -7,6 +7,9 @@ param(
 Set-StrictMode -Version 2.0
 $ErrorActionPreference = "Stop"
 
+# Permite recuperar el registro del servicio web si un paso posterior falla.
+$appServiceWasRemoved = $false
+
 function Assert-Admin {
     $id = [Security.Principal.WindowsIdentity]::GetCurrent()
     $p = New-Object Security.Principal.WindowsPrincipal($id)
@@ -149,6 +152,7 @@ try {
         try {
             & $winsw uninstall
             if ($LASTEXITCODE -ne 0) { throw "WinSW no pudo retirar temporalmente MiProyectoERP." }
+            $appServiceWasRemoved = $true
         } finally { Pop-Location }
         for ($i=0; $i -lt 30; $i++) {
             if (-not (Get-CimInstance Win32_Service -Filter "Name='MiProyectoERP'" -ErrorAction SilentlyContinue)) { break }
@@ -178,6 +182,45 @@ try {
     Write-Host "El servicio web queda en inicio Manual; el motor de base de datos permanece disponible."
 }
 catch {
-    Write-Host "ERROR DURANTE LA REINSTALACIÓN SEGURA: $($_.Exception.Message)" -ForegroundColor Red
-    throw
+    $originalError = $_
+    Write-Host "ERROR DURANTE LA REINSTALACIÓN SEGURA: $($originalError.Exception.Message)" -ForegroundColor Red
+
+    # Si el servicio anterior ya se retiró y la reinstalación no llegó al final,
+    # volver a registrarlo con el XML disponible. No se inicia automáticamente:
+    # la base de datos y los datos empresariales no se restauran ni se alteran aquí.
+    if ($appServiceWasRemoved) {
+        try {
+            $registeredService = Get-CimInstance Win32_Service -Filter "Name='MiProyectoERP'" -ErrorAction SilentlyContinue
+            if ($null -eq $registeredService) {
+                $serviceXml = Join-Path (Split-Path -Parent $winsw) "MiProyectoERPService.xml"
+                if (-not (Test-Path -LiteralPath $serviceXml -PathType Leaf)) {
+                    throw "No existe el XML del servicio para recuperar su registro: $serviceXml"
+                }
+
+                Push-Location (Split-Path -Parent $winsw)
+                try {
+                    & $winsw install
+                    if ($LASTEXITCODE -ne 0) {
+                        throw "WinSW install devolvió el código $LASTEXITCODE al recuperar el servicio."
+                    }
+                } finally {
+                    Pop-Location
+                }
+            }
+
+            Set-Service -Name "MiProyectoERP" -StartupType Manual -ErrorAction Stop
+            $recovered = Get-Service -Name "MiProyectoERP" -ErrorAction Stop
+            if ($recovered.Status -ne "Stopped") {
+                Stop-Service -Name "MiProyectoERP" -Force -ErrorAction Stop
+                $recovered = Get-Service -Name "MiProyectoERP" -ErrorAction Stop
+                $recovered.WaitForStatus([ServiceProcess.ServiceControllerStatus]::Stopped,[TimeSpan]::FromSeconds(45))
+            }
+            Write-Warning "Se ha recuperado el registro del servicio web. Permanece detenido; revisa el error anterior antes de volver a iniciarlo."
+        }
+        catch {
+            Write-Error "ATENCIÓN: no se pudo recuperar el registro del servicio MiProyectoERP: $($_.Exception.Message)"
+        }
+    }
+
+    throw $originalError
 }
