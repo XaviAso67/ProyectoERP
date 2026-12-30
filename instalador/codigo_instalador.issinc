@@ -512,9 +512,9 @@ begin
     );
 
   if IsReinstall then
-    ScriptPath := ExpandConstant('{app}\\scripts\\servidor\\reinstalar_servidor.ps1')
+    ScriptPath := ExpandConstant('{app}\scripts\servidor\reinstalar_servidor.ps1')
   else
-    ScriptPath := ExpandConstant('{app}\\scripts\\servidor\\instalar_servidor.ps1');
+    ScriptPath := ExpandConstant('{app}\scripts\servidor\instalar_servidor.ps1');
 
   if not FileExists(ScriptPath) then
     RaiseException(
