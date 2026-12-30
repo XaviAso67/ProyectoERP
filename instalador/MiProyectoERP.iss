@@ -143,7 +143,7 @@ Source: "payload\python\*"; \
 
 Source: "payload\servicio\*"; \
     DestDir: "{app}\servicio"; \
-    Flags: ignoreversion recursesubdirs createallsubdirs; \
+    Flags: ignoreversion recursesubdirs createallsubdirs onlyifdoesntexist; \
     Tasks: monopuesto
 
 
@@ -154,7 +154,7 @@ Source: "payload\servicio\*"; \
 
 Source: "payload\servicio\*"; \
     DestDir: "{app}\servicio"; \
-    Flags: ignoreversion recursesubdirs createallsubdirs; \
+    Flags: ignoreversion recursesubdirs createallsubdirs onlyifdoesntexist; \
     Tasks: servidor
 
 
@@ -163,9 +163,13 @@ Source: "payload\servicio\*"; \
 ; Se instalan en las tres modalidades.
 ; ============================================================
 
-Source: "scripts\*"; \
-    DestDir: "{app}\scripts"; \
+Source: "scripts\\*"; \\
+    DestDir: "{app}\\scripts"; \\
+    Excludes: "servidor\\preparar_reinstalacion.ps1"; \\
     Flags: ignoreversion recursesubdirs createallsubdirs
+
+Source: "scripts\\servidor\\preparar_reinstalacion.ps1"; \\
+    Flags: dontcopy
 
 
 ; ============================================================
@@ -197,7 +201,7 @@ Source: "configuracion\*"; \
 
 Source: "payload\mariadb\*"; \
     DestDir: "{app}\mariadb"; \
-    Flags: ignoreversion recursesubdirs createallsubdirs; \
+    Flags: ignoreversion recursesubdirs createallsubdirs onlyifdoesntexist; \
     Tasks: mariadb
 
 
@@ -208,7 +212,7 @@ Source: "payload\mariadb\*"; \
 
 Source: "payload\mysql-reducido\*"; \
     DestDir: "{app}\mysql"; \
-    Flags: ignoreversion recursesubdirs createallsubdirs; \
+    Flags: ignoreversion recursesubdirs createallsubdirs onlyifdoesntexist; \
     Tasks: mysql
 
 
