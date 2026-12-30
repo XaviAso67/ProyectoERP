@@ -123,7 +123,7 @@ try {
     if ($null -eq $service) {
         Write-Host "Registrando $serviceName sin inicializar el directorio de datos..." -ForegroundColor Cyan
         # --install-manual registra el servicio; no ejecuta la inicialización de la base de datos.
-        & $serverExe --install-manual $serviceName "--defaults-file=$configFile"
+        & $serverExe "--defaults-file=$configFile" --install-manual $serviceName
         if ($LASTEXITCODE -ne 0) { throw "El motor no pudo registrar el servicio (código $LASTEXITCODE)." }
         $service = Get-CimInstance Win32_Service -Filter "Name='$serviceName'" -ErrorAction Stop
         if ($null -eq $service) { throw "Windows no muestra el servicio después del registro." }
