@@ -204,7 +204,7 @@ try {
     $appHost = if ($mode -eq "servidor") { "0.0.0.0" } else { "127.0.0.1" }
     $appPort = [int]$c.puerto_aplicacion
     if ($appPort -lt 1024 -or $appPort -gt 65535) { throw "Puerto de aplicación no válido." }
-    Invoke-Script (Join-Path $appScripts "inicializar_aplicacion.ps1") @("-InstallRoot",$InstallRoot,"-DataRoot",$DataRoot,"-EnvFile",$envFile,"-CargarDatosMaestros","False")
+    Invoke-Script (Join-Path $appScripts "inicializar_aplicacion.ps1") @("-InstallRoot",$InstallRoot,"-DataRoot",$DataRoot,"-EnvFile",$envFile,"-CargarDatosMaestros:$false")
     Invoke-Script (Join-Path $serverScripts "generar_servicio.ps1") @("-InstallRoot",$InstallRoot,"-DataRoot",$DataRoot,"-ServerHost",$appHost,"-ServerPort","$appPort")
     Push-Location (Split-Path -Parent $winsw)
     try {
