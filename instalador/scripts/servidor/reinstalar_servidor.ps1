@@ -198,7 +198,10 @@ try {
             if (-not (Get-CimInstance Win32_Service -Filter "Name='MiProyectoERP'" -ErrorAction SilentlyContinue)) { break }
             Start-Sleep -Milliseconds 500
         }
-        if (Get-CimInstance Win32_Service -Filter "Name='MiProyectoERP'" -ErrorAction SilentlyContinue) { throw "No se pudo retirar el servicio MiProyectoERP." }
+        # La eliminación del servicio puede tardar unos instantes. Marcarlo
+        # recuperable solo después de confirmar que Windows ya no lo registra.
+        $appServiceWasRemoved = ($null -eq (Get-CimInstance Win32_Service -Filter "Name='MiProyectoERP'" -ErrorAction SilentlyContinue))
+        if (-not $appServiceWasRemoved) { throw "No se pudo retirar el servicio MiProyectoERP." }
     }
 
     $appHost = if ($mode -eq "servidor") { "0.0.0.0" } else { "127.0.0.1" }
