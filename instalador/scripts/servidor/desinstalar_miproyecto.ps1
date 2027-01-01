@@ -259,6 +259,10 @@ try {
     Write-Host "Desinstalando servicios de MiProyectoERP..." -ForegroundColor Cyan
 
     if ($InstalledMode -ne "cliente") {
+        # Retirar la tarea programada del apagado inteligente junto con los servicios.
+        & "$env:SystemRoot\System32\schtasks.exe" /Delete /TN "MiProyectoERP-ApagadoInteligente" /F 2>$null | Out-Null
+        if ($LASTEXITCODE -ne 0) { Write-Host "No había tarea de apagado inteligente que retirar." }
+
         $WinSW = Join-Path $InstallRoot "servicio\MiProyectoERPService.exe"
         if (Get-ServiceInfo -Name "MiProyectoERP") {
             Stop-AndDeleteService -Name "MiProyectoERP" -ExpectedExecutable $WinSW -WinSWExecutable $WinSW
