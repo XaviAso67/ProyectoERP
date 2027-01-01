@@ -10,6 +10,7 @@ $ErrorActionPreference = "Stop"
 # Permite recuperar el registro del servicio web si un paso posterior falla.
 $appServiceWasRemoved = $false
 $backup = $null
+$migrationFailed = $false
 
 function Assert-Admin {
     $id = [Security.Principal.WindowsIdentity]::GetCurrent()
@@ -208,7 +209,13 @@ try {
     $appHost = if ($mode -eq "servidor") { "0.0.0.0" } else { "127.0.0.1" }
     $appPort = [int]$c.puerto_aplicacion
     if ($appPort -lt 1024 -or $appPort -gt 65535) { throw "Puerto de aplicación no válido." }
+    try {
     Invoke-Script (Join-Path $appScripts "inicializar_aplicacion.ps1") @("-InstallRoot",$InstallRoot,"-DataRoot",$DataRoot,"-EnvFile",$envFile,"-CargarDatosMaestros:$false")
+    }
+    catch {
+        $migrationFailed = $true
+        throw
+    }
     Invoke-Script (Join-Path $serverScripts "generar_servicio.ps1") @("-InstallRoot",$InstallRoot,"-DataRoot",$DataRoot,"-ServerHost",$appHost,"-ServerPort","$appPort")
     Push-Location (Split-Path -Parent $winsw)
     try {
@@ -232,7 +239,7 @@ catch {
     # Si el fallo se produjo después de crear la copia previa, dejar un
     # registro explícito para recuperar la base de datos de forma controlada.
     # Nunca restaurar automáticamente: podría sobrescribir operaciones nuevas.
-    if ($backup -and (Test-Path -LiteralPath $backup -PathType Leaf)) {
+    if ($migrationFailed -and $backup -and (Test-Path -LiteralPath $backup -PathType Leaf)) {
         try {
             $manifestPath = "$backup.json"
             if (Test-Path -LiteralPath $manifestPath -PathType Leaf) {
