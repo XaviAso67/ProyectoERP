@@ -16,6 +16,8 @@ class ActivityTrackingMiddleware:
         data_dir = Path(os.environ.get("ERP_DATA_DIR", ".")).expanduser().resolve()
         self.state_dir = data_dir / "runtime"
         self.state_file = self.state_dir / "erp_activity.json"
+        with self.__class__._lock:
+            self._write_state()
 
     def _write_state(self):
         now = datetime.now(timezone.utc).isoformat()
