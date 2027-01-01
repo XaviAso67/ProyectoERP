@@ -41,7 +41,9 @@ try {
 
     Stop-Service -Name "MiProyectoERP" -ErrorAction Stop
     (Get-Service "MiProyectoERP").WaitForStatus([ServiceProcess.ServiceControllerStatus]::Stopped,[TimeSpan]::FromSeconds(60))
-    Write-EventLog -LogName Application -Source "MiProyectoERP" -EntryType Information -EventId 2200 -Message "MiProyecto ERP detenido por inactividad a partir de las 22:00. El motor de base de datos permanece encendido."
+    $logDir = Join-Path $DataRoot "logs"
+    New-Item -ItemType Directory -Path $logDir -Force | Out-Null
+    Add-Content -LiteralPath (Join-Path $logDir "apagado_inteligente.log") -Value ("{0} ERP detenido por inactividad; base de datos conservada." -f (Get-Date -Format "yyyy-MM-dd HH:mm:ss")) -Encoding UTF8
 }
 catch {
     Write-Error "No se pudo completar la comprobación de apagado inteligente: $($_.Exception.Message)"
