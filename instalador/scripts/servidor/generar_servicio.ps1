@@ -163,7 +163,7 @@ try {
     $taskName = "MiProyectoERP-ApagadoInteligente"
     $powershellExe = Join-Path $env:SystemRoot "System32\WindowsPowerShell\v1.0\powershell.exe"
     $taskCommand = '"{0}" -NoProfile -ExecutionPolicy Bypass -File "{1}" -InstallRoot "{2}" -DataRoot "{3}"' -f $powershellExe,$idleScript,$InstallRoot,$DataRoot
-    & "$env:SystemRoot\System32\schtasks.exe" /Create /TN $taskName /SC DAILY /ST 22:00 /RI 1 /DU 06:00 /TR $taskCommand /RU SYSTEM /RL HIGHEST /F | Out-Null
+    & "$env:SystemRoot\System32\schtasks.exe" /Create /TN $taskName /SC DAILY /ST 22:00 /RI 1 /DU 02:00 /TR $taskCommand /RU SYSTEM /RL HIGHEST /F | Out-Null
     if ($LASTEXITCODE -ne 0) {
         throw "No se pudo registrar la tarea programada de apagado inteligente."
     }
