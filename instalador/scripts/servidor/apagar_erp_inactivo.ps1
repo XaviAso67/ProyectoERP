@@ -17,7 +17,7 @@ try {
     $now = Get-Date
     if ($now.Hour -lt 22) { exit 0 }
     $configPath = Join-Path $DataRoot "erp.json"
-    $statePath = Join-Path $DataRoot "runtimeerp_activity.json"
+    $statePath = Join-Path $DataRoot "runtime\erp_activity.json"
     if (-not (Test-Path -LiteralPath $configPath -PathType Leaf) -or -not (Test-Path -LiteralPath $statePath -PathType Leaf)) { exit 0 }
     $config = Get-Content -LiteralPath $configPath -Raw | ConvertFrom-Json -ErrorAction Stop
     $state = Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json -ErrorAction Stop
@@ -35,7 +35,7 @@ try {
     $state = Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json -ErrorAction Stop
     if ([int]$state.active_requests -gt 0) { exit 0 }
     $last = [DateTimeOffset]::Parse([string]$state.last_activity_utc).ToLocalTime()
-    if ((Get-Date - $last.LocalDateTime).TotalMinutes -lt 5) { exit 0 }
+    if (((Get-Date) - $last.LocalDateTime).TotalMinutes -lt 5) { exit 0 }
     $connections = @(Get-NetTCPConnection -State Established -LocalPort ([int]$config.puerto_aplicacion) -ErrorAction SilentlyContinue)
     if ($connections.Count -gt 0) { exit 0 }
 
