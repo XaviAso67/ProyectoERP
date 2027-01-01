@@ -9,6 +9,7 @@ $ErrorActionPreference = "Stop"
 
 # Permite recuperar el registro del servicio web si un paso posterior falla.
 $appServiceWasRemoved = $false
+$backup = $null
 
 function Assert-Admin {
     $id = [Security.Principal.WindowsIdentity]::GetCurrent()
@@ -227,6 +228,36 @@ try {
 catch {
     $originalError = $_
     Write-Host "ERROR DURANTE LA REINSTALACIÓN SEGURA: $($originalError.Exception.Message)" -ForegroundColor Red
+
+    # Si el fallo se produjo después de crear la copia previa, dejar un
+    # registro explícito para recuperar la base de datos de forma controlada.
+    # Nunca restaurar automáticamente: podría sobrescribir operaciones nuevas.
+    if ($backup -and (Test-Path -LiteralPath $backup -PathType Leaf)) {
+        try {
+            $manifestPath = "$backup.json"
+            if (Test-Path -LiteralPath $manifestPath -PathType Leaf) {
+                $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -ErrorAction Stop
+                $recoveryNotice = [ordered]@{
+                    formato = 1
+                    estado = "RECUPERACION_MANUAL_REQUERIDA"
+                    fecha_utc = [DateTime]::UtcNow.ToString("o")
+                    error = [string]$originalError.Exception.Message
+                    motor = $engine
+                    base_datos = [string]$e.DB_NAME
+                    copia_sql = [IO.Path]::GetFileName($backup)
+                    manifiesto = [IO.Path]::GetFileName($manifestPath)
+                    sha256 = [string]$manifest.sha256
+                    instruccion = "Mantener MiProyectoERP detenido. Revisar el fallo y ejecutar recuperar_base_datos.ps1 con -ConfirmRestore solo si se acepta volver exactamente al estado de la copia."
+                }
+                $noticePath = Join-Path (Split-Path -Parent $backup) ("RECUPERACION_REQUERIDA-" + (Get-Date -Format "yyyyMMdd-HHmmss") + ".json")
+                [IO.File]::WriteAllText($noticePath, ($recoveryNotice | ConvertTo-Json -Depth 4), (New-Object System.Text.UTF8Encoding($false)))
+                Write-Warning "Se ha dejado el aviso de recuperación: $noticePath"
+            }
+        }
+        catch {
+            Write-Warning "No se pudo crear el aviso de recuperación: $($_.Exception.Message)"
+        }
+    }
 
     # Si el servicio anterior ya se retiró y la reinstalación no llegó al final,
     # volver a registrarlo con el XML disponible. No se inicia automáticamente:
