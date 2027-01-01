@@ -444,9 +444,9 @@ default-character-set=utf8mb4
     Write-Host "Registrando el servicio Windows..."
 
     & $Server `
-        "--defaults-file=$ConfigFile" `
         --install-manual `
-        $ServiceName
+        $ServiceName `
+        "--defaults-file=$ConfigFile"
 
     if ($LASTEXITCODE -ne 0) {
         throw "No se pudo registrar el servicio MySQL. Código: $LASTEXITCODE"

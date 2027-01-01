@@ -9,6 +9,7 @@ var
   ClientConfigPage: TInputQueryWizardPage;
   ClientServerAddress: String;
   ClientServerPort: String;
+  IsReinstall: Boolean;
 
 
 function ServiceExists(const ServiceName: String): Boolean;
@@ -248,44 +249,65 @@ end;
 
 function ValidateNoExistingServices(): Boolean;
 var
-  DatabaseService: String;
+  EnvFile, ErpFile, ScriptPath, PowerShell, Parameters: String;
+  ResultCode: Integer;
+  HasEnv, HasConfig: Boolean;
 begin
   Result := True;
+  IsReinstall := False;
+  EnvFile := ExpandConstant('{commonappdata}\MiProyectoERP\.env');
+  ErpFile := ExpandConstant('{commonappdata}\MiProyectoERP\erp.json');
+  HasEnv := FileExists(EnvFile);
+  HasConfig := FileExists(ErpFile);
 
+  { Un cliente nunca debe instalarse encima de los datos o servicios de un servidor. }
   if IsClientMode() then
-    Exit;
-
-  if ServiceExists('MiProyectoERP') then
   begin
-    MsgBox(
-      'Ya existe el servicio MiProyectoERP.' +
-      Chr(13) + Chr(10) +
-      'No se modificará una instalación existente.',
-      mbCriticalError,
-      MB_OK
-    );
-
-    Result := False;
+    if HasEnv or HasConfig or
+       ServiceExists('MiProyectoERP') or
+       ServiceExists('MiProyectoERP-MariaDB') or
+       ServiceExists('MiProyectoERP-MySQL') then
+    begin
+      MsgBox(
+        'Este equipo ya contiene una instalación monopuesto o servidor de MiProyecto ERP.' +
+        Chr(13) + Chr(10) +
+        'No se instalará el modo cliente sobre sus datos ni se modificará ningún servicio.',
+        mbCriticalError,
+        MB_OK
+      );
+      Result := False;
+    end;
     Exit;
   end;
-
-  if WizardIsTaskSelected('mariadb') then
-    DatabaseService := 'MiProyectoERP-MariaDB'
-  else
-    DatabaseService := 'MiProyectoERP-MySQL';
-
-  if ServiceExists(DatabaseService) then
+  if HasEnv or HasConfig then
   begin
-    MsgBox(
-      'Ya existe el servicio ' + DatabaseService + '.' +
-      Chr(13) + Chr(10) +
-      'No se modificará una instalación existente.',
-      mbCriticalError,
-      MB_OK
-    );
-
-    Result := False;
+    if not (HasEnv and HasConfig) then
+    begin
+      MsgBox('Se han encontrado restos de una instalación incompleta. No se sobrescribirán datos.', mbCriticalError, MB_OK);
+      Result := False;
+      Exit;
+    end;
+    ExtractTemporaryFile('preparar_reinstalacion.ps1');
+    ScriptPath := ExpandConstant('{tmp}\preparar_reinstalacion.ps1');
+    PowerShell := ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe');
+    Parameters := '-NoProfile -ExecutionPolicy Bypass -File "' + ScriptPath +
+      '" -InstallRoot "' + ExpandConstant('{app}') +
+      '" -DataRoot "' + ExpandConstant('{commonappdata}\MiProyectoERP') +
+      '" -Motor ' + GetSelectedDatabaseEngine() + ' -Modo ' + GetSelectedOperationMode() + ' -ValidateOnly';
+    if not Exec(PowerShell, Parameters, '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then ResultCode := -1;
+    if ResultCode <> 0 then
+    begin
+      MsgBox('La configuración existente no coincide con la selección. No se ha modificado ningún dato.', mbCriticalError, MB_OK);
+      Result := False;
+      Exit;
+    end;
+    IsReinstall := True;
     Exit;
+  end;
+  if ServiceExists('MiProyectoERP') or ServiceExists('MiProyectoERP-MariaDB') or ServiceExists('MiProyectoERP-MySQL') then
+  begin
+    MsgBox('Existe un servicio MiProyectoERP, pero no hay una configuración completa. Se cancela por seguridad.', mbCriticalError, MB_OK);
+    Result := False;
   end;
 end;
 
@@ -447,6 +469,26 @@ begin
 end;
 
 
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  ResultCode: Integer;
+  PowerShell, ScriptPath, Parameters: String;
+begin
+  Result := '';
+  if not IsReinstall then Exit;
+  ExtractTemporaryFile('preparar_reinstalacion.ps1');
+  ScriptPath := ExpandConstant('{tmp}\preparar_reinstalacion.ps1');
+  PowerShell := ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe');
+  Parameters := '-NoProfile -ExecutionPolicy Bypass -File "' + ScriptPath +
+    '" -InstallRoot "' + ExpandConstant('{app}') +
+    '" -DataRoot "' + ExpandConstant('{commonappdata}\MiProyectoERP') +
+    '" -Motor ' + GetSelectedDatabaseEngine() + ' -Modo ' + GetSelectedOperationMode();
+  if not Exec(PowerShell, Parameters, '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then ResultCode := -1;
+  if ResultCode <> 0 then
+    Result := 'No se ha podido detener de forma segura el servicio web. Se cancela la reinstalación.';
+end;
+
+
 procedure InstallERPServer();
 var
   ResultCode: Integer;
@@ -488,26 +530,29 @@ begin
       '{sys}\WindowsPowerShell\v1.0\powershell.exe'
     );
 
-  ScriptPath :=
-    ExpandConstant(
-      '{app}\scripts\servidor\instalar_servidor.ps1'
-    );
+  if IsReinstall then
+    ScriptPath := ExpandConstant('{app}\scripts\servidor\reinstalar_servidor.ps1')
+  else
+    ScriptPath := ExpandConstant('{app}\scripts\servidor\instalar_servidor.ps1');
 
   if not FileExists(ScriptPath) then
     RaiseException(
       'No se encuentra el script de instalación: ' + ScriptPath
     );
 
-  Parameters :=
-    '-NoProfile -ExecutionPolicy Bypass -File "' +
-    ScriptPath +
-    '" -Motor ' + Engine +
-    ' -Modo ' + Mode +
-    ' -PuertoBaseDatos ' + DatabasePort +
-    ' -PuertoAplicacion ' + ApplicationPort +
-    ' -InstallRoot "' + ExpandConstant('{app}') +
-    '" -DataRoot "' +
-    ExpandConstant('{commonappdata}\MiProyectoERP') + '"';
+  if IsReinstall then
+    Parameters :=
+      '-NoProfile -ExecutionPolicy Bypass -File "' + ScriptPath +
+      '" -InstallRoot "' + ExpandConstant('{app}') +
+      '" -DataRoot "' + ExpandConstant('{commonappdata}\MiProyectoERP') + '"'
+  else
+    Parameters :=
+      '-NoProfile -ExecutionPolicy Bypass -File "' + ScriptPath +
+      '" -Motor ' + Engine + ' -Modo ' + Mode +
+      ' -PuertoBaseDatos ' + DatabasePort +
+      ' -PuertoAplicacion ' + ApplicationPort +
+      ' -InstallRoot "' + ExpandConstant('{app}') +
+      '" -DataRoot "' + ExpandConstant('{commonappdata}\MiProyectoERP') + '"';
 
   if not Exec(
     PowerShell,
@@ -693,32 +738,79 @@ procedure CurUninstallStepChanged(
   CurUninstallStep: TUninstallStep
 );
 var
-  OperationMode: String;
+  ResultCode: Integer;
+  PowerShell: String;
+  ScriptPath: String;
+  DataRoot: String;
+  Parameters: String;
+  DeleteChoice: Integer;
+  InstalledMode: String;
+  ModeParameter: String;
 begin
   if CurUninstallStep = usUninstall then
   begin
+    DeleteChoice := MsgBox(
+      '¿Deseas eliminar también las bases de datos, documentos y copias de seguridad?' +
+      Chr(13) + Chr(10) + Chr(13) + Chr(10) +
+      'SÍ: eliminar todos los datos empresariales.' +
+      Chr(13) + Chr(10) +
+      'NO: conservar los datos para una futura reinstalación.' +
+      Chr(13) + Chr(10) +
+      'CANCELAR: detener la desinstalación.',
+      mbConfirmation,
+      MB_YESNOCANCEL
+    );
+
+    if DeleteChoice = IDNO then
+      Parameters := ''
+    else if DeleteChoice = IDYES then
+      Parameters := ' -EliminarDatos'
+    else
+      RaiseException('Desinstalación cancelada por el usuario.');
+
+    InstalledMode := '';
+    ModeParameter := '';
     if RegQueryStringValue(
       HKLM,
       'Software\MiProyectoERP',
       'OperationMode',
-      OperationMode
+      InstalledMode
     ) then
-    begin
-      if (OperationMode = 'monopuesto') or
-         (OperationMode = 'servidor') then
-      begin
-        RemoveApplicationService();
-      end;
+      ModeParameter := ' -Modo "' + InstalledMode + '"';
 
-      if OperationMode = 'servidor' then
-        RemoveServerFirewallRule();
-    end;
+    PowerShell :=
+      ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe');
+    ScriptPath :=
+      ExpandConstant('{app}\scripts\servidor\desinstalar_miproyecto.ps1');
+    DataRoot :=
+      ExpandConstant('{commonappdata}\MiProyectoERP');
 
-    {
-      Se conserva el servicio MariaDB/MySQL.
-      Se conservan los datos de las bases de datos.
-      No se detiene ni elimina el motor de base de datos.
-    }
+    if not FileExists(ScriptPath) then
+      RaiseException(
+        'No se encuentra el script de desinstalación segura: ' + ScriptPath
+      );
+
+    if not Exec(
+      PowerShell,
+      '-NoProfile -ExecutionPolicy Bypass -File "' +
+      ScriptPath +
+      '" -InstallRoot "' + ExpandConstant('{app}') +
+      '" -DataRoot "' + DataRoot + '"' +
+      ModeParameter +
+      Parameters,
+      ExpandConstant('{app}'),
+      SW_HIDE,
+      ewWaitUntilTerminated,
+      ResultCode
+    ) then
+      RaiseException('No se pudo iniciar la desinstalación de servicios.');
+
+    if ResultCode <> 0 then
+      RaiseException(
+        'La desinstalación no pudo retirar todos los servicios. Código: ' +
+        IntToStr(ResultCode) +
+        '. No se continuará para evitar dejar servicios huérfanos.'
+      );
 
     RegDeleteKeyIncludingSubkeys(
       HKLM,

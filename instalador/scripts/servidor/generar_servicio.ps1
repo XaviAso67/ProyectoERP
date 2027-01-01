@@ -153,6 +153,21 @@ try {
     Write-Host "Dirección: $ServerHost"
     Write-Host "Puerto: $ServerPort"
     Write-Host "Destino: $destination"
+
+    # Comprobación periódica del apagado nocturno por inactividad.
+    # Se ejecuta como SYSTEM para poder detener el servicio Windows.
+    $idleScript = Join-Path $PSScriptRoot "apagar_erp_inactivo.ps1"
+    if (-not (Test-Path -LiteralPath $idleScript -PathType Leaf)) {
+        throw "No se encuentra el comprobador de apagado inteligente: $idleScript"
+    }
+    $taskName = "MiProyectoERP-ApagadoInteligente"
+    $powershellExe = Join-Path $env:SystemRoot "System32\WindowsPowerShell\v1.0\powershell.exe"
+    $taskCommand = '"{0}" -NoProfile -ExecutionPolicy Bypass -File "{1}" -InstallRoot "{2}" -DataRoot "{3}"' -f $powershellExe,$idleScript,$InstallRoot,$DataRoot
+    & "$env:SystemRoot\System32\schtasks.exe" /Create /TN $taskName /SC DAILY /ST 22:00 /RI 1 /DU 02:00 /TR $taskCommand /RU SYSTEM /RL HIGHEST /F | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        throw "No se pudo registrar la tarea programada de apagado inteligente."
+    }
+    Write-Host "Apagado inteligente: diario desde las 22:00, comprobación cada minuto y cinco minutos de inactividad."
 }
 catch {
     Write-Host ""
